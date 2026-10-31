@@ -46,7 +46,12 @@ func (c *Context) Render() {
 	c.window.Invalidate()
 }
 
+// Process runs the due tasks first, so an animation tick's change is drawn in
+// this frame. It then draws the layers and asks for the next frame at the time
+// the next task is due. A frame asked for at once would redraw the scene at the
+// display's refresh rate while the scene changes only at each tick.
 func (c *Context) Process(gtx layout.Context) {
+	seen.Scheduler.Run()
 	canvas := &canvas.Canvas{Ops: gtx.Ops}
 	for _, layer := range c.layers {
 		layer.RenderOn(canvas)
@@ -57,17 +62,16 @@ func (c *Context) Process(gtx layout.Context) {
 	for _, handler := range c.handlers {
 		handler(gtx)
 	}
-	if seen.Scheduler.Run() {
-		gtx.Execute(op.InvalidateCmd{})
+	if at, ok := seen.Scheduler.Next(); ok {
+		gtx.Execute(op.InvalidateCmd{At: at})
 	}
 }
 
+// Animate returns an animation whose ticks Process runs. Process asks for the
+// frame of each tick, so a tick does not invalidate the window: an
+// invalidation during a frame asks for one more frame at once.
 func (c *Context) Animate() animation.Animator {
-	animation := &animation.Animation{}
-	animation.OnFrame(func(d, dt time.Duration) {
-		c.Render()
-	})
-	return animation
+	return &animation.Animation{}
 }
 
 func (c *Context) Drag(options ...drag.Option) drag.Dragger {

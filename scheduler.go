@@ -22,6 +22,7 @@ type TaskScheduler interface {
 	ScheduleRecursive(task RecursiveTask) TaskRunner
 	ScheduleFutureRecursive(task FutureRecursiveTask, due time.Duration) TaskRunner
 	Run() bool
+	Next() (time.Time, bool)
 	Len() int
 }
 
@@ -100,6 +101,21 @@ func (s *scheduler) ScheduleFutureRecursive(task FutureRecursiveTask, due time.D
 	}
 	self(due)
 	return &t
+}
+
+// Next reports when the earliest task that is not cancelled is due. It
+// removes the cancelled tasks at the head of the queue, so a stopped
+// animation never asks for a wakeup.
+func (s *scheduler) Next() (time.Time, bool) {
+	for len(s.tasks) != 0 {
+		select {
+		case <-s.tasks[0].cancel:
+			s.tasks = s.tasks[1:]
+		default:
+			return s.tasks[0].at, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func (s *scheduler) Run() bool {
