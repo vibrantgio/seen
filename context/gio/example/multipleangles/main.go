@@ -120,8 +120,9 @@ func Bunny() *seen.Group {
 	return group
 }
 
-// This mirrors seen.Colors.randomSurfaces2, from a fixed seed so the coloring
-// is the same on every run, and with a smaller step than the original so 400
+// This mirrors seen.Colors.randomSurfaces2,
+// from a fixed seed so that every run
+// gives the same coloring, and with a smaller step than the original so 400
 // faces of bunny stay within one family of hues.
 type hueWalk struct {
 	rng  *rand.Rand
