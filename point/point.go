@@ -8,7 +8,6 @@ import (
 	"github.com/vibrantgio/seen/quaternion"
 )
 
-// Point is an object used for specifying the outline of a face.
 type Point struct {
 	X, Y, Z float64
 }
@@ -49,7 +48,6 @@ func (v Point) Lerp(a Point, t float64) Point {
 	return v.Plus(a.Minus(v).Times(t))
 }
 
-// Length calculates the length of the X,Y,Z component vector
 func (p Point) Length() float64 {
 	x, y, z := p.X, p.Y, p.Z
 	return math.Sqrt(x*x + y*y + z*z)
@@ -63,13 +61,10 @@ func (l Point) Cross(r Point) Point {
 	return Point{X: l.Y*r.Z - l.Z*r.Y, Y: l.Z*r.X - l.X*r.Z, Z: l.X*r.Y - l.Y*r.X}
 }
 
-// Round rounds the X,Y,Z components to the nearest integer value.
 func (p Point) Round() Point {
 	return Point{X: math.Floor(p.X + 0.5), Y: math.Floor(p.Y + 0.5), Z: math.Floor(p.Z + 0.5)}
 }
 
-// Normalize returns a pointer to a copy of the Point after
-// normalizing the copy so the vector length is 1.0
 func (p Point) Normalize() Point {
 	mag := p.Length()
 	return Point{X: p.X / mag, Y: p.Y / mag, Z: p.Z / mag}
@@ -87,18 +82,15 @@ func (l Point) Equal(r Point) bool {
 	return float.EqualPairs(l.X, r.X, l.Y, r.Y, l.Z, r.Z)
 }
 
-// Mul returns point p transformed by matrix M, i.e. p' = Mp
+// p' = Mp
 func (p Point) Mul(M matrix.Matrix) Point {
 	x, y, z, _ := M.Transform(p.X, p.Y, p.Z, 1)
 	return Point{X: x, Y: y, Z: z}
 }
 
-// PointAngle returns a quaternion representing a rotation around the axis
-// defined by the point p. The rotation angle is specified in radians.
+// The point p defines the rotation axis. The rotation angle is in radians.
 func (p Point) PointAngle(angle float64) quaternion.Quat {
-	// determine length of axis angle so we can normalize.
 	m := math.Sqrt(p.X*p.X + p.Y*p.Y + p.Z*p.Z)
-	// filter out degenerate axis.
 	if float.Equal(m, 0) {
 		return quaternion.Identity
 	}

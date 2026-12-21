@@ -1,15 +1,7 @@
 package solid
 
-// Cube constructs an axis-aligned solid cuboid. Optional parameters are
-// `Center` and `Size`, which default to `Center(0, 0, 0)` and
-// `Size(2, 2, 2)`. The Size is specified a list of three numbers, one for
-// each axis.
-//
-// Example code:
-//
-//	cube := solid.Cube(
-//	  solid.Center(0, 0, 0),
-//	  solid.Size(2, 2, 2))
+// The options are Center and Size, which default to Center(0, 0, 0) and
+// Size(2, 2, 2).
 func Cube(options ...Option) CSG {
 	o := OptionsFrom(options)
 	faces := [][]int{

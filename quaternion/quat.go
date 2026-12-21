@@ -8,8 +8,7 @@ import (
 	"github.com/vibrantgio/seen/matrix"
 )
 
-// Quat is used for computing quaterion multiplications.
-// This creates more natural mouse rotations.
+// Quaternion multiplications create more natural mouse rotations.
 //
 // Attribution: adapted from
 // http://glprogramming.com/codedump/godecho/quaternion.html
@@ -19,21 +18,16 @@ type Quat struct {
 
 const PixelsPerRadian = 150
 
-// Identity is the Identity quaternion
 var Identity = Quat{0, 0, 0, 1}
 
 func Q(x, y, z, w float64) Quat {
 	return Quat{x, y, z, w}
 }
 
-// AxisAngle returns a quaternion representing a rotation about an axis. The
-// axis is defined by the vector (x, y, z) and the rotation angle is specified
-// in radians. If the axis vector is zero, the function returns the Identity
+// The rotation angle is in radians. A zero axis vector gives the Identity
 // quaternion.
 func AxisAngle(x, y, z, angle float64) Quat {
-	// determine length of axis angle so we can normalize.
 	l := math.Sqrt(x*x + y*y + z*z)
-	// filter out degenerate axis.
 	if float.Equal(l, 0) {
 		return Identity
 	}
@@ -68,7 +62,6 @@ func (q Quat) Conjugate() Quat {
 	return Quat{-q.X, -q.Y, -q.Z, q.W}
 }
 
-// Add returns the sum of two quaternions. This takes 4 adds.
 func (lhs Quat) Add(rhs Quat) Quat {
 	return Quat{lhs.X + rhs.X, lhs.Y + rhs.Y, lhs.Z + rhs.Z, lhs.W + rhs.W}
 }
@@ -77,8 +70,8 @@ func (q Quat) Scale(scale float64) Quat {
 	return Quat{q.X * scale, q.Y * scale, q.Z * scale, q.W * scale}
 }
 
-// Dot returns the quaternion dot product (inner product) of the target (q) and r.
-// (For two normalized quaternions, this will be 1 if they’re equal, -1 if they’re opposite and 0 if they’re perpendicular.)
+// For two normalized quaternions, the result is 1 if they are equal, -1 if they
+// are opposite and 0 if they are perpendicular.
 func (lhs Quat) Dot(rhs Quat) float64 {
 	return lhs.X*rhs.X + lhs.Y*rhs.Y + lhs.Z*rhs.Z + lhs.W*rhs.W
 }
@@ -89,17 +82,14 @@ func (q Quat) Length() float64 {
 
 func (q Quat) Normalize() Quat {
 	magnitude := q.Length()
-	//detect near zero magnitude
 	if float.Equal(magnitude, 0) {
 		return Identity
 	}
 	return q.Scale(1 / magnitude)
 }
 
-// Mul calculates the Hamilton product of two quaternions. This can be seen as a rotation.
-// Note that Multiplication is NOT commutative, meaning q1.Mul(q2) does not necessarily
+// The Hamilton product is not commutative: q1.Mul(q2) does not necessarily
 // equal q2.Mul(q1).
-// This operation takes 16 muls and 12 adds.
 func (lhs Quat) Mul(rhs Quat) Quat {
 	return Quat{
 		lhs.W*rhs.X + lhs.X*rhs.W + lhs.Y*rhs.Z - lhs.Z*rhs.Y,
@@ -109,53 +99,48 @@ func (lhs Quat) Mul(rhs Quat) Quat {
 	}
 }
 
-// RotX multiplies a quaternion with a Rotation around the x-axis. q' = qqX
+// q' = qqX
 func (q Quat) RotX(angle float64) Quat {
 	s, c := math.Sincos(angle / 2)
 	return q.Mul(Quat{s, 0.0, 0.0, c})
 }
 
-// RotY multiplies a quaternion with a Rotation around the y-axis. q' = qqY
+// q' = qqY
 func (q Quat) RotY(angle float64) Quat {
 	s, c := math.Sincos(angle / 2)
 	return q.Mul(Quat{0.0, s, 0.0, c})
 }
 
-// RotZ multiplies a quaternion with a Rotation around the z-axis. q' = qqZ
+// q' = qqZ
 func (q Quat) RotZ(angle float64) Quat {
 	s, c := math.Sincos(angle / 2)
 	return q.Mul(Quat{0.0, 0.0, s, c})
 }
 
-// Transform will perform q*v*q' on the passed in vector.
-// This takes 18 muls, 12 adds to compute.
+// It performs q*v*q' on the passed in vector.
 func (q Quat) Transform(vx, vy, vz float64) (x, y, z float64) {
 	cross := func(ax, ay, az, bx, by, bz float64) (x, y, z float64) {
-		// cross product is implemented with 6 muls, 3 adds
 		return ay*bz - az*by, az*bx - ax*bz, ax*by - ay*bx
 	}
 
-	tx, ty, tz := cross(2*q.X, 2*q.Y, 2*q.Z, vx, vy, vz) // 9 muls, 3 adds
-	ux, uy, uz := cross(q.X, q.Y, q.Z, tx, ty, tz)       // 6 muls, 3 adds
-	x = vx + q.W*tx + ux                                 // 1 mul, 2 adds
-	y = vy + q.W*ty + uy                                 // 1 mul, 2 adds
-	z = vz + q.W*tz + uz                                 // 1 mul, 2 adds
+	tx, ty, tz := cross(2*q.X, 2*q.Y, 2*q.Z, vx, vy, vz)
+	ux, uy, uz := cross(q.X, q.Y, q.Z, tx, ty, tz)
+	x = vx + q.W*tx + ux
+	y = vy + q.W*ty + uy
+	z = vz + q.W*tz + uz
 	return
 }
 
-// Matrix will return a matrix with 4 rows and 4 columns, the top left 3x3 matrix
-// contains the rotation. Computing the 4x4 homogeneous matrix from the quaternion
-// takes 18 muls and 12 adds
 func (q Quat) Matrix() matrix.Matrix {
 	x, y, z, w := q.X, q.Y, q.Z, q.W
-	xx, yy, zz := x*x, y*y, z*z // 3 muls
-	xy, wz := x*y, w*z          // 2 muls
-	xz, wy := x*z, w*y          // 2 muls
-	yz, wx := y*z, w*x          // 2 muls
+	xx, yy, zz := x*x, y*y, z*z
+	xy, wz := x*y, w*z
+	xz, wy := x*z, w*y
+	yz, wx := y*z, w*x
 	return [4][4]float64{
-		{1 - 2*(yy+zz), 2 * (xy - wz), 2 * (xz + wy), 0}, // 3 muls, 4 adds
-		{2 * (xy + wz), 1 - 2*(xx+zz), 2 * (yz - wx), 0}, // 3 muls, 4 adds
-		{2 * (xz - wy), 2 * (yz + wx), 1 - 2*(xx+yy), 0}, // 3 muls, 4 adds
+		{1 - 2*(yy+zz), 2 * (xy - wz), 2 * (xz + wy), 0},
+		{2 * (xy + wz), 1 - 2*(xx+zz), 2 * (yz - wx), 0},
+		{2 * (xz - wy), 2 * (yz + wx), 1 - 2*(xx+yy), 0},
 		{0, 0, 0, 1},
 	}
 }

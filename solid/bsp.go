@@ -7,11 +7,6 @@ import (
 	"strings"
 )
 
-// BSP holds a node in a BSP tree. A BSP tree is built from a collection of
-// polygons by picking a polygon to split along. That polygon (and all other
-// coplanar polygons) are added directly to that node and the other polygons
-// are added to the front and/or back subtrees. This is not a leafy BSP tree
-// since there is no distinction between internal and leaf nodes.
 type BSP struct {
 	Plane    *Plane
 	Polygons []Polygon
@@ -19,10 +14,9 @@ type BSP struct {
 	Back     *BSP
 }
 
-// Invert converts solid space to empty space and empty space to solid space.
-// Inverting an empty tree is a no-op: with no plane there is no orientation
-// to flip (the CSG operations never get here with an empty tree — they
-// resolve empty operands algebraically — but intermediate results may).
+// Inverting an empty tree is a no-op: with no plane there is no orientation to
+// flip. The CSG operations resolve empty operands algebraically, but
+// intermediate results may be empty.
 func (n *BSP) Invert() {
 	for i := range n.Polygons {
 		n.Polygons[i].Flip()
@@ -39,8 +33,6 @@ func (n *BSP) Invert() {
 	n.Front, n.Back = n.Back, n.Front
 }
 
-// ClipPolygons recursively removes all polygons in `polygons` that are inside
-// this BSP tree.
 func (n BSP) ClipPolygons(polygons []Polygon) []Polygon {
 	if n.Plane == nil {
 		return slices.Clone(polygons)
@@ -60,8 +52,6 @@ func (n BSP) ClipPolygons(polygons []Polygon) []Polygon {
 	return append(front, back...)
 }
 
-// ClipTo removes all polygons in this BSP tree that are inside the other BSP
-// tree `bsp`.
 func (n *BSP) ClipTo(bsp *BSP) {
 	n.Polygons = bsp.ClipPolygons(n.Polygons)
 	if n.Front != nil {
@@ -72,7 +62,6 @@ func (n *BSP) ClipTo(bsp *BSP) {
 	}
 }
 
-// AllPolygons returns a list of all polygons in this BSP tree.
 func (n BSP) AllPolygons() []Polygon {
 	polygons := slices.Clone(n.Polygons)
 	if n.Front != nil {
@@ -84,22 +73,19 @@ func (n BSP) AllPolygons() []Polygon {
 	return polygons
 }
 
-// AddPolygons builds a BSP tree out of `polygons`. When called on an existing
-// tree, the new polygons are filtered down to the bottom of the tree and become
-// new nodes there. Each set of polygons is partitioned using the first polygon
-// that spans a plane (no heuristic is used to pick a good split beyond that).
+// On an existing tree, the new polygons are filtered down to the bottom of the
+// tree and become new nodes there. Each set of polygons is partitioned on its
+// first polygon that spans a plane; no heuristic picks a better split.
 func (n *BSP) AddPolygons(polygons []Polygon) {
 	if len(polygons) == 0 {
 		return
 	}
 	if n.Plane == nil {
-		// A degenerate polygon (collinear or duplicated points) has a NaN
-		// normal; every dot product against it is NaN, every comparison
-		// false, so partitioning on it would silently swallow the whole set
-		// into this one unsorted node — and later clips against the NaN
-		// plane would classify everything COPLANAR and delete nothing. Pick
-		// the first polygon that actually spans a plane; if none does, the
-		// set is all zero-area debris and is dropped.
+		// A degenerate polygon (collinear or duplicated points) has a NaN normal, so
+		// every comparison against it is false. Partitioning on it would put the whole
+		// set into this one unsorted node, and later clips against the NaN plane would
+		// delete nothing. A set with no polygon that spans a plane is zero-area debris
+		// and is dropped.
 		pivot := -1
 		for i := range polygons {
 			if !math.IsNaN(polygons[i].Plane.Normal.X) {

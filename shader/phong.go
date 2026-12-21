@@ -9,11 +9,8 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// DiffusePhong shader implements the Phong shading model with a diffuse
-// and ambient term (no specular).
 var DiffusePhong Shader = PhongDiffuseShade
 
-// PhongDiffuseShade applies diffuse phong shading and ignores specular.
 func PhongDiffuseShade(lights []light.ShaderData, material *Material, barycenter, normal point.Point) color.Color {
 	c := color.Black
 	for _, lsd := range lights {
@@ -35,15 +32,11 @@ func PhongDiffuseShade(lights []light.ShaderData, material *Material, barycenter
 	return c.MultiplyChannels(material.Color).Clamp(0.0, 1.0)
 }
 
-// Phong is a short hand for DiffuseAndSpecularPhong.
 var Phong Shader = PhongDiffuseAndSpecularShade
 
-// DiffuseAndSpecularPhong implements the Phong shading model with a diffuse,
-// specular, and ambient term.
-// See https://en.wikipedia.org/wiki/Phong_reflection_model for more information
+// See https://en.wikipedia.org/wiki/Phong_reflection_model
 var DiffuseAndSpecularPhong Shader = PhongDiffuseAndSpecularShade
 
-// PhongDiffuseAndSpecularShade applies diffuse and specular phong shading.
 func PhongDiffuseAndSpecularShade(lights []light.ShaderData, material *Material, barycenter, normal point.Point) color.Color {
 	apply := func(c color.Color, lsd light.ShaderData, lightNormal, faceNormal point.Point, material *Material) color.Color {
 		dot := lightNormal.Dot(faceNormal)

@@ -7,13 +7,11 @@ import (
 	"github.com/vibrantgio/seen/solid"
 )
 
-// volume computes the signed volume enclosed by a CSG's polygons via the
-// divergence theorem: each polygon is fanned into triangles and each
-// triangle (a, b, c) contributes a·(b×c)/6. With the package's outward-facing
-// winding the result is POSITIVE and equals the enclosed volume — one number
-// that catches winding, flip, clip and split mistakes at once. It assumes
-// nothing about connectivity, so the T-junctions CSG output legitimately
-// contains do not disturb it.
+// The divergence theorem gives the signed volume: each triangle (a, b, c) of a
+// polygon fan contributes a·(b×c)/6. With outward-facing winding the result is
+// positive, so one number catches winding, flip, clip and split mistakes. It
+// assumes nothing about connectivity, so the T-junctions of CSG output do not
+// disturb it.
 func volume(s solid.CSG) float64 {
 	v := 0.0
 	for _, p := range s {
@@ -25,8 +23,7 @@ func volume(s solid.CSG) float64 {
 	return v / 6
 }
 
-// wantVolume asserts an exact expected volume within float tolerance —
-// boolean results of plane-bounded solids are exact up to rounding.
+// Boolean results of plane-bounded solids are exact up to rounding.
 func wantVolume(t *testing.T, name string, s solid.CSG, want float64) {
 	t.Helper()
 	if got := volume(s); math.Abs(got-want) > 1e-9 {
@@ -34,9 +31,8 @@ func wantVolume(t *testing.T, name string, s solid.CSG, want float64) {
 	}
 }
 
-// TestVolumePrimitives pins the generators' winding and closure. The
-// tessellated sphere and cylinder are inscribed, so their volumes fall a few
-// percent SHORT of the analytic solid — never over.
+// The tessellated sphere and cylinder are inscribed, so their volumes fall a few
+// percent short of the analytic solid, never over.
 func TestVolumePrimitives(t *testing.T) {
 	wantVolume(t, "cube 2x2x2", solid.Cube(), 8)
 	wantVolume(t, "cuboid 1x2x3", solid.Cube(solid.Size(1, 2, 3)), 6)
@@ -56,9 +52,7 @@ func TestVolumePrimitives(t *testing.T) {
 	}
 }
 
-// TestVolumeBooleans: two unit-ish cubes offset by half their width have an
-// analytically known union/difference/intersection. All cuts run along
-// axis-aligned planes, so the volumes are exact.
+// All cuts run along axis-aligned planes, so the volumes are exact.
 func TestVolumeBooleans(t *testing.T) {
 	a := solid.Cube()                      // [-1,1]^3, volume 8
 	b := solid.Cube(solid.Center(1, 0, 0)) // [0,2]x[-1,1]^2, overlap 4
@@ -75,7 +69,7 @@ func TestVolumeBooleans(t *testing.T) {
 	wantVolume(t, "A−C disjoint", a.Subtract(c), 8)
 }
 
-// TestVolumeSelfOperations: identical operands exercise the coplanar paths.
+// Identical operands exercise the coplanar paths.
 func TestVolumeSelfOperations(t *testing.T) {
 	a := solid.Cube()
 	wantVolume(t, "A∪A", a.Union(a), 8)
@@ -83,9 +77,9 @@ func TestVolumeSelfOperations(t *testing.T) {
 	wantVolume(t, "A−A", a.Subtract(a), 0)
 }
 
-// TestEmptyOperands: booleans with empty operands resolve algebraically and
-// never panic on the empty tree's nil root plane. Chained emptiness (the
-// result of A−A feeding the next operation) is the realistic route in.
+// Booleans with empty operands must never panic on the empty tree's nil root
+// plane. Chained emptiness (the result of A−A feeding the next operation) is
+// the realistic route in.
 func TestEmptyOperands(t *testing.T) {
 	a := solid.Cube()
 	empty := solid.CSG{}
@@ -100,15 +94,11 @@ func TestEmptyOperands(t *testing.T) {
 	wantVolume(t, "(A−A)−A", a.Subtract(a).Subtract(a), 0)
 	wantVolume(t, "(A−A)∪A", a.Subtract(a).Union(a), 8)
 
-	// The BSP-level guard directly: inverting an empty tree is a no-op.
 	(&solid.BSP{}).Invert()
 }
 
-// TestDegeneratePivot: a zero-area polygon (collinear points, NaN plane
-// normal) must never become a partition plane — a NaN pivot classifies every
-// polygon COPLANAR, collapsing the whole set into one unsorted node and
-// making later clips keep everything. The poisoned solid must produce the
-// same boolean results as the clean one.
+// A NaN pivot classifies every polygon COPLANAR, which collapses the whole set
+// into one unsorted node and makes later clips keep everything.
 func TestDegeneratePivot(t *testing.T) {
 	v := func(x, y, z float64) solid.Vertex {
 		return solid.Vertex{Pos: solid.Vector{X: x, Y: y, Z: z}}

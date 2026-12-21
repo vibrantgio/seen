@@ -6,7 +6,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Returns a shape that is an extrusion of the supplied points into the z axis.
 func Extrude(points point.Points, offset point.Point) seen.Object {
 	n := len(points)
 	points = append(points, make(point.Points, n)...)

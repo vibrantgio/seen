@@ -92,8 +92,6 @@ func TestTransformStacked(t *testing.T) {
 	// dq02 transforms from object space to view space.
 	dq02 := dq0.Mul(dq12)
 
-	// To determine what the  x,y,z values should be, we analyze the transformations taking place.
-
 	// Object to Intermediate space
 	// Point 4,5,6 in object space has been rotated around x axis by 90 degrees resulting in 4,-6,5
 	// The result is then translated with vector 1,2,3 resulting in 5,-4,8
@@ -109,7 +107,6 @@ func TestTransformStacked(t *testing.T) {
 	if !float.EqualPairs(x, 25, y, 28, z, 24) {
 		t.Fail()
 	}
-	// Also verify that stacked object space to world space transform gives identical result
 	x, y, z = dq12.Transform(4, 5, 6)
 	if !float.EqualPairs(x, 25, y, 28, z, 24) {
 		t.Fail()
@@ -122,7 +119,6 @@ func TestTransformStacked(t *testing.T) {
 	if !float.EqualPairs(x, 75, y, 72, z, 124) {
 		t.Fail()
 	}
-	// Also verify that stacked object space to view space transform gives identical result
 	x, y, z = dq02.Transform(4, 5, 6)
 	if !float.EqualPairs(x, 75, y, 72, z, 124) {
 		t.Fail()

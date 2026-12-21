@@ -6,13 +6,9 @@ import (
 	"github.com/vibrantgio/seen/matrix"
 )
 
-// Frustum will return a matrix capabable of projecting points inside the cube specified
-// by l,r,b,t,n,f = -r,r,-t,t,-n,-f to clip coordinates. For all valid (non clipped)
-// coordinates the following condition holds: -wc < xc,yc,zc < wc
-// All coordinates for which this condition doesn't hold need to be clipped.
-// To get from clip space coordinates to native device coordinates divide the xc,yc,zc by wc.
-// So xn,yn,zn = xc/wc,yc/wc,zc/wc will give coordinates in de range [-1,1]. These need to be
-// mapped via a viewport to screen coordinates.
+// The cube is l,r,b,t,n,f = -r,r,-t,t,-n,-f. A clip coordinate that is not
+// clipped holds -wc < xc,yc,zc < wc. Dividing xc,yc,zc by wc gives coordinates
+// in the range [-1,1], which a viewport maps to screen coordinates.
 func Frustum(r, t, n, f float64) matrix.Matrix {
 	return matrix.Matrix{
 		{n / r, 0, 0, 0},
@@ -28,7 +24,6 @@ func Perspective(fovy, aspect, near, far float64) matrix.Matrix {
 	return Frustum(r, t, near, far)
 }
 
-// DefaultPerspective is the default projection matrix using Frustum.
 var DefaultPerspective = Frustum(1, 1, 1, 100)
 
 func Ortho(r, t, n, f float64) matrix.Matrix {
@@ -40,5 +35,4 @@ func Ortho(r, t, n, f float64) matrix.Matrix {
 	}
 }
 
-// DefaultOrthographic is the default projection matrix using Ortho.
 var DefaultOrthographic = Ortho(1, 1, 1, 100)

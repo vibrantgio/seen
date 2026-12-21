@@ -2,18 +2,9 @@ package solid
 
 import "math"
 
-// Cylinder constructs a solid cylinder. Optional parameters are `Start`,
-// `End`, `Radius`, and `Slices`, which default to `Start(0, -1, 0)`,
-// `End(0, 1, 0)`, `Radius(1)`, and `Slices(16)`. The `Slices` parameter
-// controls the tessellation.
-//
-// Example usage:
-//
-//	cylinder := Cylinder(
-//	  Start(0, -1, 0),
-//	  End(0, 1, 0),
-//	  Radius(1),
-//	  Slices(16))
+// The options are Start, End, Radius and Slices, which default to
+// Start(0, -1, 0), End(0, 1, 0), Radius(1) and Slices(16). Slices controls the
+// tessellation.
 func Cylinder(options ...Option) CSG {
 	o := OptionsFrom(options)
 	s := o.Start

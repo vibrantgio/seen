@@ -7,8 +7,8 @@ import (
 	"github.com/vibrantgio/seen/quaternion"
 )
 
-// TestApplyRotates guards against a frozen skeleton: a mid-capture frame must
-// actually rotate joints.
+// This test guards against a frozen skeleton: a mid-capture frame must actually
+// rotate joints.
 func TestApplyRotates(t *testing.T) {
 	h, err := bvh.Load("../bvh/testdata/05_11.bvh")
 	if err != nil {
@@ -43,9 +43,9 @@ func TestNew(t *testing.T) {
 		t.Fatal("no animated joints collected")
 	}
 
-	// The flat per-frame values must be fully consumed: the sum of every
-	// joint's channel count equals the frame width. A mismatch means the
-	// joint traversal order is out of step with the motion data layout.
+	// The sum of every joint's channel count equals the frame width. A mismatch
+	// means that the joint traversal order is out of step with the motion data
+	// layout.
 	total := 0
 	for _, j := range m.joints {
 		total += len(j.channels)
@@ -54,14 +54,12 @@ func TestNew(t *testing.T) {
 		t.Fatalf("frame width = %d, sum of channels = %d", got, total)
 	}
 
-	// Every frame produces one pose per animated joint.
 	for i, frame := range m.frames {
 		if len(frame) != len(m.joints) {
 			t.Fatalf("frame %d: %d poses, want %d", i, len(frame), len(m.joints))
 		}
 	}
 
-	// Apply wraps modulo the frame count and is deterministic.
 	m.Apply(0)
 	x0, y0, z0 := m.joints[0].node.Translation()
 	r0 := m.joints[0].node.Rotation()

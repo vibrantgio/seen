@@ -1,21 +1,14 @@
 package solid
 
-// Vertex represents a vertex of a polygon. Use your own vertex class instead of this
-// one to provide additional features like texture coordinates and vertex
-// colors. Custom vertex classes need to provide a `Pos` property and `Flip()`, and
-// `Interpolate()` methods that behave analogous to the ones defined by `Vertex`.
-// This struct provides `Normal` so convenience functions like `Sphere()` can
-// return a smooth vertex normal, but `Normal` is not used anywhere else.
+// Normal lets convenience functions like Sphere return a smooth vertex normal,
+// but no other code uses Normal.
 type Vertex struct{ Pos, Normal Vector }
 
-// Flip inverts all orientation-specific data (e.g. vertex normal). Called when the
-// orientation of a polygon is flipped.
+// Polygon.Flip calls it when it flips the orientation of a polygon.
 func (v *Vertex) Flip() {
 	v.Normal = v.Normal.Negated()
 }
 
-// Interpolate creates a new vertex between this vertex and `other` by linearly
-// interpolating all properties using a parameter of `t`.
 func (v Vertex) Interpolate(other Vertex, t float64) Vertex {
 	return Vertex{
 		Pos:    v.Pos.Lerp(other.Pos, t),

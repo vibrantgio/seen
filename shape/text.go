@@ -8,10 +8,7 @@ import (
 	"github.com/vibrantgio/seen/face"
 )
 
-// Text creates a Shape for the given text.
-// The text parameter is set as face option "text" on the created shape.
-// After the text is set the other face options that were passed in via faceOptions
-// are assigned to the face options of the created shape.
+// The text is set as face option "text" before faceOptions are assigned.
 //
 //	font	e.g. "20px sans-serif" or "10px Roboto"
 //	anchor	e.g. "middle"

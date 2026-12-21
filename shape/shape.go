@@ -7,11 +7,6 @@ import (
 	"github.com/vibrantgio/seen/transform"
 )
 
-// A shape like a polygon is made up of vertices, edges, and faces, which define
-// its structure in 3D space. Vertices are points in space, edges connect these
-// points, and faces are the flat faces enclosed by edges, forming the
-// overall geometry of the model. They may create a closed 3D shape, but not
-// necessarily. For example, a cube is a closed shape, but a patch is not.
 type shape struct {
 	transform.Transform
 	kind  string

@@ -1,13 +1,11 @@
 package solid
 
-// Plane represents a plane in 3D space.
 type Plane struct {
 	Normal Vector
 	W      float64
 }
 
-// PlaneEPSILON is the tolerance used by `SplitPolygon()` to decide if a
-// point is on the plane.
+// SplitPolygon uses this tolerance to decide if a point is on the plane.
 const PlaneEPSILON = 1e-5
 
 func PlaneFromPoints(a, b, c Vector) Plane {
@@ -20,11 +18,8 @@ func (p *Plane) Flip() {
 	p.W = -p.W
 }
 
-// SplitPolygon splits `polygon` by this plane if needed, then put the polygon
-// or polygon fragments in the appropriate lists. Coplanar polygons go into
-// either `coplanarFront` or `coplanarBack` depending on their orientation with
-// respect to this plane. Polygons in front or in back of this plane go into
-// either `front` or `back`.
+// Coplanar polygons go into either coplanarFront or coplanarBack, depending on
+// their orientation with respect to this plane.
 func (p Plane) SplitPolygon(polygon Polygon, coplanarFront, coplanarBack, front, back *[]Polygon) {
 	type Type int
 

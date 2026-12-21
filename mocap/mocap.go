@@ -1,17 +1,3 @@
-// Package mocap turns a parsed BVH [bvh.Hierarchy] into an animatable seen
-// scene-graph skeleton.
-//
-// It mirrors the Mocap/MocapModel/MocapAnimator types from the original
-// seen.js library: [New] walks the joint tree building a nested [seen.Group]
-// per joint (so each joint inherits its parent's transform), draws a bone
-// shape from every joint to each of its children, and precomputes the
-// per-frame translation+rotation for every animated joint. [Model.Apply] then
-// poses the skeleton at a given motion frame.
-//
-//	h, _ := bvh.Load("dance.bvh")
-//	m := mocap.New(h, nil)
-//	scene.Group.Add(m.Group)
-//	m.Apply(frameIndex) // pose the skeleton, e.g. once per animation tick
 package mocap
 
 import (
@@ -26,22 +12,18 @@ import (
 	"github.com/vibrantgio/seen/shape"
 )
 
-// endSiteID is the Id the parser assigns to a leaf "End Site" joint, whose
-// offset is stored in [bvh.Joint.EndSite] rather than Offset.
+// The bvh parser assigns this Id to a leaf "End Site" joint, whose offset is
+// stored in [bvh.Joint.EndSite] rather than Offset.
 const endSiteID = "END SITE"
 
-// ShapeFactory builds the bone shape drawn from a joint's origin to endpoint,
-// where endpoint is the offset of one of the joint's children expressed in the
-// joint's local frame. Returning nil omits that bone (e.g. for a zero-length
-// segment).
+// endpoint is the offset of one of the joint's children, in the joint's local
+// frame. Returning nil omits that bone.
 type ShapeFactory func(joint bvh.Joint, endpoint point.Point) seen.Object
 
-// defaultFill is applied to bones built by DefaultShapeFactory so a skeleton
-// created with a nil factory is visible without further setup.
+// Bones from DefaultShapeFactory get this fill, so that a skeleton created with
+// a nil factory is visible without further setup.
 var defaultFill = color.Color{R: 0.8, G: 0.8, B: 0.8, A: 1.0}
 
-// DefaultShapeFactory draws a light-grey unit-radius pipe from the joint origin
-// to endpoint, skipping zero-length segments.
 func DefaultShapeFactory(_ bvh.Joint, endpoint point.Point) seen.Object {
 	if endpoint.Length() < 1e-9 {
 		return nil
@@ -51,35 +33,30 @@ func DefaultShapeFactory(_ bvh.Joint, endpoint point.Point) seen.Object {
 	return pipe
 }
 
-// Model is a skeleton built from a parsed BVH hierarchy together with the
-// per-frame transforms needed to animate it. Add [Model.Group] to a scene and
-// call [Model.Apply] to pose the skeleton at a frame.
+// The package mirrors the Mocap, MocapModel and MocapAnimator types of the
+// original seen.js library. Add [Model.Group] to a scene and call [Model.Apply]
+// to pose the skeleton at a frame.
 type Model struct {
-	// Group is the root of the skeleton's scene-graph subtree.
-	Group *seen.Group
-	// FrameTime is the sampling interval between motion frames.
+	Group     *seen.Group
 	FrameTime time.Duration
 
 	joints []animJoint
 	frames [][]pose
 }
 
-// animJoint is a joint whose orientation/position is driven by motion channels.
 type animJoint struct {
 	node     *seen.Group
 	offset   [3]float64
 	channels []bvh.Channel
 }
 
-// pose is a precomputed transform for one joint node at one frame.
 type pose struct {
 	node       *seen.Group
 	tx, ty, tz float64
 	r          quaternion.Quat
 }
 
-// New builds an animatable skeleton from h, using factory to create the bone
-// shapes. If factory is nil, [DefaultShapeFactory] is used.
+// If factory is nil, [DefaultShapeFactory] is used.
 func New(h bvh.Hierarchy, factory ShapeFactory) *Model {
 	if factory == nil {
 		factory = DefaultShapeFactory
@@ -93,10 +70,9 @@ func New(h bvh.Hierarchy, factory ShapeFactory) *Model {
 	return m
 }
 
-// Frames returns the number of motion frames available.
 func (m *Model) Frames() int { return len(m.frames) }
 
-// Apply poses the skeleton at frame index i, wrapping modulo [Model.Frames].
+// The frame index i wraps modulo [Model.Frames].
 func (m *Model) Apply(i int) {
 	n := len(m.frames)
 	if n == 0 {
@@ -108,9 +84,8 @@ func (m *Model) Apply(i int) {
 	}
 }
 
-// attach recursively builds the scene-graph subtree for joint j under parent,
-// recording every channel-bearing joint in m.joints in BVH depth-first order
-// (the order motion-frame values are laid out).
+// m.joints records every channel-bearing joint in BVH depth-first order, the
+// order in which the motion-frame values are laid out.
 func (m *Model) attach(parent *seen.Group, j bvh.Joint, factory ShapeFactory) {
 	node := seen.NewGroup()
 	node.SetTranslation(j.Offset[0], j.Offset[1], j.Offset[2])
@@ -142,7 +117,6 @@ func (m *Model) attach(parent *seen.Group, j bvh.Joint, factory ShapeFactory) {
 	}
 }
 
-// computePoses converts one flat motion frame into a per-joint transform.
 // Each joint's local matrix is Translate(offset+position) · R, where R is the
 // product of the rotation channels in the order they are listed (the BVH
 // convention).

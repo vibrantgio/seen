@@ -8,12 +8,11 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// ALTITUDE of equilateral triangle for computing triangular patch size is sqrt(3)/2
-// which approximates to 0.86602540378443864676372317075293618347140262690519.
+// The altitude of an equilateral triangle, sqrt(3)/2, sets the triangular patch
+// size.
 const ALTITUDE = 0.86602540378443864676372317075293618347140262690519
 
-// Patch generates a triangular patch with the specified number of columns (nx) and rows (ny).
-// The patch is made up of equilateral triangles and is returned as a seen.Shape object.
+// nx is the number of columns and ny the number of rows.
 func Patch(nx, ny float64) seen.Object {
 	nx = math.Round(nx)
 	ny = math.Round(ny)

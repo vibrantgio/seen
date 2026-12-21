@@ -112,9 +112,8 @@ func TestLength(t *testing.T) {
 
 func TestMul(t *testing.T) {
 
-	// Multiplying a quaternion with its conjugate should leave only a real component.
-	// So only W should hold a value and X,Y and Z should be zero.
-	// The W value should be equal to the dot product of the components
+	// A quaternion times its conjugate leaves only a real component, W, equal to the
+	// dot product of the components.
 	q := quaternion.Q(1, 2, 3, 4)
 	prod := q.Mul(q.Conjugate())
 	expect := quaternion.Q(0, 0, 0, q.Dot(q))

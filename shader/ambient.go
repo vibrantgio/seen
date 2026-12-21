@@ -6,7 +6,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Ambient for the `Ambient` shader colors faces from ambient light only.
 var Ambient Shader = AmbientShade
 
 func AmbientShade(lights []light.ShaderData, material *Material, barycenter, normal point.Point) color.Color {

@@ -13,11 +13,7 @@ import (
 	"github.com/vibrantgio/seen/shader"
 )
 
-// TestRenderFrame poses the skeleton and renders one frame through the real
-// layer pipeline (bsort sort -> Phong shade -> SVG canvas) to confirm the
-// render path holds and emits geometry. It uses the CPU-only SVG context, so
-// it needs no GPU or display. This complements TestNew, which only exercises
-// model construction.
+// The test uses the CPU-only SVG context, so it needs no GPU or display.
 func TestRenderFrame(t *testing.T) {
 	h, err := bvh.Load("../bvh/testdata/01_06.bvh")
 	if err != nil {

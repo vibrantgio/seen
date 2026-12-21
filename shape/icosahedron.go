@@ -6,10 +6,8 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Sphere returns a sub-divided icosahedron, which approximates a sphere with
-// triangles of equal size. With a subdivisions value of 2, the 20 triangles
-// that form the icosahedron are split into 4 triangles twice, creating
-// 20 x 4 x 4 = 320 triangles.
+// With a subdivisions value of 2, the 20 triangles that form the icosahedron
+// are split into 4 triangles twice, creating 20 x 4 x 4 = 320 triangles.
 func Sphere(subdivisions int) seen.Object {
 
 	triangles := make([][3]point.Point, len(IcosahedronFacets))
@@ -20,15 +18,11 @@ func Sphere(subdivisions int) seen.Object {
 		}
 	}
 
-	// Subdivide the icosahedron. Every subdivision returns 4 triangles for every triangle
 	for range subdivisions {
-		/// The mesh will approximate a unit sphere more with every subdivide.
 		subdivide := func(triangles [][3]point.Point) [][3]point.Point {
 			newTriangles := make([][3]point.Point, 0, len(triangles)*4)
-			// The points of the triangle mesh passed in are supposed to be all unit
-			// vectors (length 1).
+			// The points of the triangle mesh passed in must all be unit vectors.
 			for _, tri := range triangles {
-				// Points introduced during triangulation are also normalized to unit length.
 				v01 := tri[0].Plus(tri[1]).Normalize() // pull point back onto unit sphere.
 				v12 := tri[1].Plus(tri[2]).Normalize()
 				v20 := tri[2].Plus(tri[0]).Normalize()
@@ -50,7 +44,7 @@ func Sphere(subdivisions int) seen.Object {
 	return NewShapeWithFaces("sphere", faces)
 }
 
-// Icosahedron returns an icosahedron that fits within a 2x2x2 cube, centered on the origin.
+// The icosahedron fits within a 2x2x2 cube, centered on the origin.
 func Icosahedron() seen.Object {
 	return NewShape("icosahedron", IcosahedronPoints[:], IcosahedronFacets[:])
 }

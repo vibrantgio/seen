@@ -15,7 +15,6 @@ func (points Points) MulB(m matrix.Matrix, outPoints Points) (barycenter Point) 
 		barycenter = barycenter.Plus(p)
 	}
 
-	// Compute barycenter, which is used in sorting faces in the painters algorithm
 	return barycenter.Times(1.0 / float64(len(points)))
 }
 
@@ -27,7 +26,7 @@ func (points Points) Mul(m matrix.Matrix) Points {
 	return pts
 }
 
-// Barycenter of the points is used in sorting faces in the painters algorithm.
+// Face sorting in the painter's algorithm uses the barycenter.
 func (points Points) Barycenter() Point {
 	var barycenter Point
 	for _, p := range points {
@@ -47,19 +46,16 @@ func (points Points) Clip(m matrix.Matrix, Z float64, clippedPoints Points) bool
 		if z <= Z {
 			return false
 		}
-		// Apply the clip so it scales the x and y coordinates in a perspective projection.
-		// This is done by dividing the X,Y,Z components by W
 		clippedPoints[i] = Point{X: x / w, Y: y / w, Z: z / w}
 	}
 	return true
 }
 
-// Normal returns the normal (not normalize) for a slice
-// of points. Can be used for e.g. backface culling or shading.
+// The normal is not normalized.
 func (points Points) Normal() Point {
 	pointsLen := len(points)
 	if pointsLen < 3 {
-		return Point{Z: 1} // Default normal
+		return Point{Z: 1}
 	}
 	p0 := points[0]
 	p1 := points[1]

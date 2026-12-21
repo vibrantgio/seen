@@ -6,33 +6,22 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Material objects hold the attributes that desribe the color and finish of a face.
 type Material struct {
-	// The base color of the material.
 	Color color.Color
 
-	// Metallic property determines how the specular highlights are
-	// calculated. Normally, specular highlights are the color of the light
-	// source. If Metallic is true, specular highlight colors are determined
-	// from the SpecularColor property.
 	Metallic bool
 
-	// The color used for specular highlights when `metallic` is true.
 	SpecularColor color.Color
 
-	// SpecularExponent determines how "shiny" the material is. A low
-	// exponent will create a low-intesity, diffuse specular shine. A high
-	// exponent will create an intense, point-like specular shine.
+	// A low exponent creates a low-intensity, diffuse specular shine. A high
+	// exponent creates an intense, point-like specular shine.
 	SpecularExponent float64
 
-	// Shader object may be supplied to override the shader used for this
-	// material. For example, if you want to apply a flat color to text or
-	// other shapes, set this value to FlatShader.
+	// A non-nil Shader overrides the shader used for this material.
 	Shader Shader
 }
 
-// NewMaterialWith makes a material based on the given source parameter.
-// The source can be another Material, Color, or string containing a hex color representation.
+// The source can be another Material, a Color, or a string with a hex color.
 func NewMaterialWith(source any) (m *Material, err error) {
 	err = nil
 	switch s := source.(type) {
@@ -66,8 +55,6 @@ func NewMaterialWith(source any) (m *Material, err error) {
 	return
 }
 
-// Shade applies the shader's shading to this material, with the option to
-// override the shader with the material's shader (if defined).
 func (material *Material) Shade(shader Shader, lights []light.ShaderData, barycenter, normal point.Point) color.Color {
 	if material.Shader != nil {
 		shader = material.Shader

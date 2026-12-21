@@ -5,12 +5,8 @@ import (
 	"github.com/vibrantgio/seen/quaternion"
 )
 
-// Transform is embedded by Light, Shape, Group, and Camera. It provides
-// a transformation in 3D space, using a quaternion for rotation while
-// translation and scaling remain separate. This approach enables flexible
-// combination of these components as a single transformation. By following
-// the T*R*S order (translation * rotation * scaling) from right to left,
-// the object is scaled first, then rotated, and finally translated.
+// By the T*R*S order (translation * rotation * scaling) from right to left, the
+// object is scaled first, then rotated, and finally translated.
 type Transform struct {
 	sx, sy, sz float64
 	r          quaternion.Quat
@@ -19,23 +15,19 @@ type Transform struct {
 
 var Default = Transform{1.0, 1.0, 1.0, quaternion.Identity, 0.0, 0.0, 0.0}
 
-// Rotation returns the Quaternion that specifies the rotation part of the transform.
 func (t Transform) Rotation() quaternion.Quat {
 	return t.r
 }
 
-// SetRotation replaces the rotation part of the dual quaternion with a new rotation.
 func (t *Transform) SetRotation(r quaternion.Quat) {
 	t.r = r
 }
 
-// Translation returns the tx,ty,tz values that indicate the offset of the
-// Object w.r.t. its parent object.
+// The offset is relative to the parent object.
 func (t Transform) Translation() (tx, ty, tz float64) {
 	return t.tx, t.ty, t.tz
 }
 
-// SetTranslation replaces the translation part of the dual quaternion with a new translation.
 func (t *Transform) SetTranslation(tx, ty, tz float64) {
 	t.tx, t.ty, t.tz = tx, ty, tz
 }
@@ -44,7 +36,6 @@ func (t Transform) Scale() (sx, sy, sz float64) {
 	return t.sx, t.sy, t.sz
 }
 
-// SetScale sets the scaling to apply
 func (t *Transform) SetScale(sx, sy, sz float64) {
 	t.sx, t.sy, t.sz = sx, sy, sz
 }
@@ -64,7 +55,6 @@ func (t *Transform) RotZ(angle float64) Rotator {
 	return t
 }
 
-// Matrix returns a 4x4 homogenous transformation matrix for the transform.
 func (t Transform) Matrix() matrix.Matrix {
 	m := t.r.Matrix()
 	if t.sx != 1.0 || t.sy != 1.0 || t.sz != 1.0 {

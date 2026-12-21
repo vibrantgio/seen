@@ -2,19 +2,9 @@ package solid
 
 import "math"
 
-// Sphere constructs a solid sphere. Optional parameters are `Center`, `Radius`,
-// `Slices`, and `Stacks`, which default to `Center(0, 0, 0)`, `Radius(1)`,
-// `Slices(16)`, and `Stacks(8)`.
-// The `Slices` and `Stacks` parameters control the tessellation along the
-// longitude and latitude directions.
-//
-// Example usage:
-//
-//	sphere := Sphere(
-//	  Center(0, 0, 0),
-//	  Radius(1),
-//	  Slices(16),
-//	  Stacks(8))
+// The options are Center, Radius, Slices and Stacks, which default to
+// Center(0, 0, 0), Radius(1), Slices(16) and Stacks(8). Slices and Stacks
+// control the tessellation along the longitude and latitude directions.
 func Sphere(options ...Option) CSG {
 	o := OptionsFrom(options)
 	c := o.Center
