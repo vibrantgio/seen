@@ -7,9 +7,8 @@ import (
 	"github.com/vibrantgio/seen/matrix"
 )
 
-// TestFitEquivalence pins FitCenter/FitOrigin to the reference
-// centered/origin-anchored viewport pipeline. The reference formulas are
-// hardcoded here, being defined nowhere else:
+// The formulas of the reference centered and origin-anchored viewport
+// pipeline are defined nowhere else, so this test holds them:
 //
 //	prescale         = Scale(1/W, 1/H, 1/D).Translate(-x, -y, -D)
 //	postscale center = Translate(x+w/2, y+h/2, D).Scale(W, -H, D)
@@ -105,8 +104,6 @@ func TestFitEquivalence(t *testing.T) {
 	}
 }
 
-// TestDefaultViewportEquivalence pins viewport.Default to the screen mapping
-// of the reference Origin(0, 0, 1, 1) viewport's postscale.
 func TestDefaultViewportEquivalence(t *testing.T) {
 	s := NewScene()
 	legacy := matrix.Translate(0, 0, 1).Scale(1, -1, 1)

@@ -6,45 +6,32 @@ import (
 	"github.com/vibrantgio/seen/shader"
 )
 
-// Face is a defined as a planar object in 3D space. These paths don't
-// necessarily need to be convex, but they should be non-degenerate.
+// A planar object in 3D space. The points need not be convex, but they should
+// be non-degenerate.
 type Face struct {
-	// Points contain a list of vertices of the planar polygon that defines the
-	// outline of the face.
 	Points point.Points
 
-	// Id holds a unique identifier for the face.
-	// We store a unique Id for every face so we can look them up quickly
-	// with the render face cache.
+	// Unique, so that the render face cache can look the face up quickly.
 	Id int
 
-	// ShowBackfaces when set to true will override backface culling, which is useful if your
-	// material is transparent. See comment in Scene.
+	// True overrides backface culling, which is useful if the material is
+	// transparent.
 	ShowBackfaces bool
 
-	// FillMaterial may be a Material object which defines the color and
-	// finish of the object and are rendered using the scene's shader.
-	// If not material is set a Material(C.gray) will be used.
 	FillMaterial *shader.Material
 
-	// StrokeMaterial may be a Material object that defines the color when
-	// an object is stroked. By default no stroke material will be set.
 	StrokeMaterial *shader.Material
 
-	// Dirty flag can be set to force the Coordinates generated from the face to
-	// be regenerated.
+	// Set it to force the Coordinates generated from the face to be regenerated.
 	Dirty bool
 
-	// Options is a map of additional options that can be specified for a face.
-	// The option with key "stroke-width" is passed in the style map parameter to
-	// PathPainter.Stroke() call.
-	// The keys "font" and "anchor" are passed in as keys "font" and "text-anchor" in
-	// the style map parameter to TextPainter.FillText() call.
+	// The option "stroke-width" goes in the style of PathPainter.Stroke. The
+	// options "font" and "anchor" go in the style of TextPainter.FillText as
+	// "font" and "text-anchor".
 	Options map[string]string
 }
 
-// FaceWith takes a slice of points and uses it in constructing a face. The
-// array backing this points slice is integrated into the face.
+// The array backing the points slice is integrated into the face.
 func FaceWith(points point.Points) Face {
 	face := Face{}
 	face.Id = UniqueId()

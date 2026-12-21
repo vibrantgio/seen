@@ -2,8 +2,7 @@ package bvh
 
 import "testing"
 
-// knownChannels is the set of valid channel identifiers. Parsed channels must
-// match these exactly, with no surrounding whitespace attached.
+// Parsed channels must match these exactly, with no surrounding whitespace.
 var knownChannels = map[Channel]bool{
 	Xposition: true, Yposition: true, Zposition: true,
 	Xrotation: true, Yrotation: true, Zrotation: true,

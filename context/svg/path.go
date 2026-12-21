@@ -5,7 +5,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Path
 type Path struct {
 	*Styler
 	precision *int

@@ -9,16 +9,13 @@ import (
 	"github.com/vibrantgio/seen/float"
 )
 
-// Color objects store RGB and Alpha values with components in range [0..1]
+// The RGB and alpha components are in the range [0..1].
 type Color struct {
 	R, G, B, A float64
 }
 
-// ColorHSL creates a new `Color` using the supplied hue, saturation,
-// and lightness (HSL) values.
 // Each value must be in the range [0.0, 1.0].
 func ColorHSL(h, s, l, a float64) Color {
-	// When saturation is 0, the color is "achromatic" or "grayscale".
 	if s == 0 {
 		return Color{l, l, l, a}
 	}
@@ -37,7 +34,6 @@ func ColorHSL(h, s, l, a float64) Color {
 	return Color{r, g, b, a}
 }
 
-// Helper function to convert hue to rgb
 func hue2rgb(p, q, t float64) float64 {
 	switch {
 	case t < 0.0:
@@ -57,9 +53,8 @@ func hue2rgb(p, q, t float64) float64 {
 	}
 }
 
-// ColorWithString creates a color based on a string pattern #rgb, #rgba, #rrggbb
-// or #rrggbbaa where the color components are hexadecimal values between 0 and 0xff.
-// e.g. #ffffffff is white fully opaque.
+// s has the pattern #rgb, #rgba, #rrggbb or #rrggbbaa, with hexadecimal
+// components.
 func ColorWithString(s string) (c Color, err error) {
 	if !strings.HasPrefix(s, "#") {
 		return c, ExpectedHash
@@ -103,9 +98,7 @@ func ColorWithString(s string) (c Color, err error) {
 	return c, err
 }
 
-// Hex returns a color string according to the following pattern #rrggbb
-// Where the components are hexadecimal values between 0 and 0xff.
-// The alpha component is left out of the string.
+// The pattern is #rrggbb; the alpha component is left out of the string.
 func (c Color) Hex() string {
 	h := uint64(c.R*0xFF0000)&0xFF0000 +
 		uint64(c.G*0x00FF00)&0x00FF00 +
@@ -114,17 +107,15 @@ func (c Color) Hex() string {
 	return "#000000"[:7-len(s)] + s
 }
 
-// NRGBA returns the color as an NRGBA value.
 func (c Color) NRGBA() color.NRGBA {
 	return color.NRGBA{uint8(c.R * 255), uint8(c.G * 255), uint8(c.B * 255), uint8(c.A * 255)}
 }
 
-// Equal returns true when the colors have both equal color components as well as equal alpha value.
 func (l Color) Equal(r Color) bool {
 	return float.EqualPairs(l.R, r.R, l.G, r.G, l.B, r.B, l.A, r.A)
 }
 
-// Scale returns a Color with the rgb channels scaled by the supplied scalar value.
+// Only the rgb channels are scaled.
 func (c Color) Scale(s float64) Color {
 	c.R *= s
 	c.G *= s
@@ -132,8 +123,6 @@ func (c Color) Scale(s float64) Color {
 	return c
 }
 
-// AddChannels adds the channels of the current Color with each respective
-// channel from the supplied Color object.
 func (l Color) AddChannels(r Color) Color {
 	l.R += r.R
 	l.G += r.G
@@ -141,8 +130,6 @@ func (l Color) AddChannels(r Color) Color {
 	return l
 }
 
-// MultiplyChannels multiplies the channels of the current Color with each respective
-// channel from the supplied Color object.
 func (l Color) MultiplyChannels(r Color) Color {
 	l.R *= r.R
 	l.G *= r.G
@@ -150,7 +137,6 @@ func (l Color) MultiplyChannels(r Color) Color {
 	return l
 }
 
-// MinChannels takes the minimum between each channel of the current Color and the supplied Color object.
 func (l Color) MinChannels(r Color) Color {
 	l.R = math.Min(r.R, l.R)
 	l.G = math.Min(r.G, l.G)
@@ -158,7 +144,7 @@ func (l Color) MinChannels(r Color) Color {
 	return l
 }
 
-// Clamp clamps each rgb channel to the supplied minimum and maximum scalar values.
+// Only the rgb channels are clamped.
 func (l Color) Clamp(min, max float64) Color {
 	l.R = math.Min(max, math.Max(min, l.R))
 	l.G = math.Min(max, math.Max(min, l.G))

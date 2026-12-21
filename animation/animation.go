@@ -16,9 +16,6 @@ type Animator interface {
 	OnAfter(handler Handler) Animator
 }
 
-// Animation is an animation loop running at 33Hz.
-// We supply pre and post events for applying animation
-// changes between frames.
 type Animation struct {
 	ticker   seen.IntervalID
 	onBefore []Handler
@@ -26,7 +23,6 @@ type Animation struct {
 	onAfter  []Handler
 }
 
-// Start makes an animation loop call the OnFrame handlers at 33 Hz.
 func (a *Animation) Start() Animator {
 	if a.ticker != 0 {
 		seen.ClearInterval(a.ticker)
@@ -47,24 +43,23 @@ func (a *Animation) Start() Animator {
 	return a
 }
 
-// Stop makes the animation stop calling the OnFrame handlers.
 func (a *Animation) Stop() {
 	seen.ClearInterval(a.ticker)
 }
 
-// OnBefore handlers are called before the OnFrame handlers are called.
+// The handlers are called before the OnFrame handlers.
 func (a *Animation) OnBefore(handler Handler) Animator {
 	a.onBefore = append(a.onBefore, handler)
 	return a
 }
 
-// OnFrame handlers are called at a frequency of 33Hz.
+// The handlers are called at a frequency of 33Hz.
 func (a *Animation) OnFrame(handler Handler) Animator {
 	a.onFrame = append(a.onFrame, handler)
 	return a
 }
 
-// OnAfter handlers are called after every OnFrame handler call.
+// The handlers are called after every OnFrame handler call.
 func (a *Animation) OnAfter(handler Handler) Animator {
 	a.onAfter = append(a.onAfter, handler)
 	return a

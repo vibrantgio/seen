@@ -7,7 +7,6 @@ import (
 	"github.com/vibrantgio/seen/float"
 )
 
-// TestAlmostEqual exercises many edge cases relevant to comparing floats.
 func TestAlmostEqual(t *testing.T) {
 	const eps = 1e-10
 
@@ -48,14 +47,14 @@ func TestAlmostEqual(t *testing.T) {
 		{
 			name:    "Relative difference within eps (larger values)",
 			a:       1000.0,
-			b:       1000.0000000001, // very small % difference
+			b:       1000.0000000001,
 			epsilon: eps,
 			want:    true,
 		},
 		{
 			name:    "Relative difference exceeds eps (larger values)",
 			a:       1000.0,
-			b:       1000.001, // bigger difference
+			b:       1000.001,
 			epsilon: 1e-7,
 			want:    false,
 		},

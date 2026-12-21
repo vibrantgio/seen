@@ -103,9 +103,8 @@ func (s *scheduler) ScheduleFutureRecursive(task FutureRecursiveTask, due time.D
 	return &t
 }
 
-// Next reports when the earliest task that is not cancelled is due. It
-// removes the cancelled tasks at the head of the queue, so a stopped
-// animation never asks for a wakeup.
+// The cancelled tasks at the head of the queue are removed, so that a
+// stopped animation never asks for a wakeup.
 func (s *scheduler) Next() (time.Time, bool) {
 	for len(s.tasks) != 0 {
 		select {
@@ -125,7 +124,6 @@ func (s *scheduler) Run() bool {
 			s.tasks = s.tasks[1:]
 			select {
 			case <-s.current.cancel:
-				// skip
 			default:
 				s.current.run()
 			}

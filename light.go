@@ -5,7 +5,6 @@ import (
 	"github.com/vibrantgio/seen/matrix"
 )
 
-// Light represents a light in the scene graph.
 type Light interface {
 	Transformer
 	IsEnabled() bool

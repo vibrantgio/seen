@@ -2,7 +2,6 @@ package svg
 
 import "github.com/vibrantgio/seen/canvas"
 
-// Canvas
 type Canvas struct {
 	group  *Element
 	path   *Path
@@ -24,13 +23,6 @@ func NewCanvas(group *Element, precision *int) *Canvas {
 	return c
 }
 
-// Returns an element with tagname `type`.
-//
-// This method uses an internal iterator to add new elements as they are
-// drawn. If there is no child element at the current index, we append one
-// and return it. If an element exists at the current index and it is the
-// same tag, we return that. If the element is a different type, we create
-// one and replace it then return it.
 func (c *Canvas) elementFactory(tag string) *Element {
 	children := c.group.ChildNodes
 	if c.i >= len(children) {

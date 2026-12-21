@@ -2,9 +2,8 @@ package bvh
 
 import "fmt"
 
-// Load reads and parses the BVH file at path and returns the parsed Hierarchy.
-// It is a typed convenience wrapper around ParseFile, which returns an untyped
-// any for compatibility with the pigeon-generated API.
+// ParseFile, Parse and ParseReader return the Hierarchy as an untyped any,
+// for compatibility with the pigeon-generated API.
 func Load(path string) (Hierarchy, error) {
 	res, err := ParseFile(path)
 	if err != nil {

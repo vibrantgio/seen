@@ -2,7 +2,6 @@ package svg
 
 import "github.com/vibrantgio/seen/canvas"
 
-// Styler
 type Styler struct {
 	makeElement func() *Element
 	attributes  map[string]string

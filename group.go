@@ -8,12 +8,6 @@ import (
 	"github.com/vibrantgio/seen/transform"
 )
 
-// Group is the object collection class.
-// It stores Shapes, Lights, and other Groups as well as a transformation matrix.
-//
-// Notably, groups are hierarchical, like a tree. This means you can isolate
-// the transformation of groups of shapes in the scene, as well as create
-// chains of transformations for creating, for example, articulated skeletons.
 type Group struct {
 	transform.Transform
 	Lights   []Light
@@ -38,29 +32,22 @@ func (m *Group) Kind() string {
 	return "group"
 }
 
-// Add lights to this `Group`
 func (m *Group) AddLights(lights ...Light) {
 	m.Lights = append(m.Lights, lights...)
 }
 
-// Add Nodes as children of this `Group`
-// Any number of children can by supplied as arguments.
 func (m *Group) Add(children ...Node) {
 	m.Children = append(m.Children, children...)
 }
 
 type ObjectFunc func(object Object, lights []light.ShaderData, model matrix.Matrix)
 
-// EachRenderable visits each Node, recursively accumulating the model matrix
-// along the way. The model matrix is used to transform the points of a node
-// into the global World space. For every Node the callback is invoked passing
-// in the node and the model matrix as well as the list of light render datas
-// that apply to the node.
+// The model matrix that the callback gets transforms the points of the node
+// into the global World space.
 func (m *Group) EachRenderable(cb ObjectFunc) {
 	m.eachRenderable(cb, nil, m.Matrix())
 }
 
-// Go through the group depth first recursively and call the shape function for every shape.
 func (m *Group) eachRenderable(cb ObjectFunc, lsd []light.ShaderData, model matrix.Matrix) {
 	for _, light := range m.Lights {
 		if light.IsEnabled() {
@@ -74,7 +61,6 @@ func (m *Group) eachRenderable(cb ObjectFunc, lsd []light.ShaderData, model matr
 		case *Group:
 			child.eachRenderable(cb, lsd, model.Mul(child.Matrix()))
 		default:
-			// skip
 		}
 	}
 }

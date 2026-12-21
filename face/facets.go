@@ -4,10 +4,9 @@ import "github.com/vibrantgio/seen/point"
 
 type Facets []Facet
 
-// FacesWith creates faces from points and facets. A facet is a list of indexes
-// into the list of points. Note that a point referenced in multiple facets will
-// be inserted into multiple faces. Because of this points shared by multiple
-// faces will be transformed multiple times instead of only once.
+// A facet is a list of indexes into the list of points. A point referenced in
+// multiple facets is inserted into multiple faces, so it is transformed
+// multiple times instead of only once.
 func (facets Facets) FacesWith(points point.Points) (faces Faces) {
 	faces = make(Faces, len(facets))
 	for i, facet := range facets {

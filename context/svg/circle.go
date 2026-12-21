@@ -5,7 +5,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Circle
 type Circle struct {
 	*Styler
 	precision *int

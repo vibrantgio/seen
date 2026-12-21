@@ -27,14 +27,10 @@ import (
 	"github.com/vibrantgio/seen/shape"
 )
 
-// Helpers
-
 type documentWriter interface {
 	WriteDocumentTo(w io.Writer) (int64, error)
 }
 
-// renderDocument serializes doc in-memory, fails the test unless the result
-// is well-formed markup, and returns it for further assertions.
 func renderDocument(t *testing.T, doc documentWriter) string {
 	t.Helper()
 	var buf bytes.Buffer
@@ -54,7 +50,6 @@ func renderDocument(t *testing.T, doc documentWriter) string {
 	}
 }
 
-// countElements returns the number of elements with the given tag in markup.
 func countElements(markup, tag string) int {
 	decoder := xml.NewDecoder(strings.NewReader(markup))
 	count := 0
@@ -69,20 +64,12 @@ func countElements(markup, tag string) int {
 	}
 }
 
-// Mocks
-
 type MockSceneLayer struct {
 }
 
 func (s *MockSceneLayer) RenderOn(canvas canvas.Canvas) {
-	// Generate a Render for every face in the Scene.
 
-	// Sort the Render list based on z-depth back to front.
-
-	// Paint the Render list on the PaintContext.
 }
-
-// Tests
 
 func TestContextWith(t *testing.T) {
 	dom := svg.NewDom()
@@ -108,8 +95,6 @@ func TestContextWith(t *testing.T) {
 		c.Render()
 	}
 }
-
-// Mock Canvas Layer
 
 type MockCanvasLayer struct {
 	Width, Height, Radius float64
@@ -157,7 +142,6 @@ func TestPaintLayer(t *testing.T) {
 	context.SetLayers(layer)
 	context.Render()
 
-	// Check the generated svg contains what the layer painted
 	markup := renderDocument(t, doc)
 	if n := countElements(markup, "rect"); n != 1 {
 		t.Errorf("expected 1 rect element, got %d", n)
@@ -253,7 +237,6 @@ func TestDemoSimple(t *testing.T) {
 
 	context.Render()
 
-	// Check the generated svg contains the backdrop and the visible faces
 	markup := renderDocument(t, doc)
 	if n := countElements(markup, "rect"); n != 1 {
 		t.Errorf("expected 1 backdrop rect element, got %d", n)
@@ -302,7 +285,7 @@ func TestDemoSvgCanvas(t *testing.T) {
 
 	contexts := []*svg.Context{}
 	for i, scene := range scenes {
-		for _, kind := range []string{ /*"canvas",*/ "svg"} {
+		for _, kind := range []string{"svg"} {
 			elementId := "seen-" + kind + "-" + strconv.Itoa(i)
 			context := svg.NewContext(html.GetElementById(elementId), scene)
 			if context == nil {
@@ -314,7 +297,6 @@ func TestDemoSvgCanvas(t *testing.T) {
 		}
 	}
 
-	// Slowly rotate shapes
 	a := &animation.Animation{}
 	a.OnFrame(func(t, dt time.Duration) {
 		for _, sphere := range spheres {
@@ -330,7 +312,6 @@ func TestDemoSvgCanvas(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	a.Stop()
 
-	// Check the generated html contains all canvases, svgs and sphere faces
 	markup := renderDocument(t, html)
 	if n := countElements(markup, "svg"); n != 4 {
 		t.Errorf("expected 4 svg elements, got %d", n)
@@ -393,7 +374,6 @@ func TestDemoText(t *testing.T) {
 	}
 	context.Render()
 
-	// Check the generated svg contains a label per bar and the bar faces
 	markup := renderDocument(t, doc)
 	if n := countElements(markup, "text"); n != len(data) {
 		t.Errorf("expected %d text elements, got %d", len(data), n)

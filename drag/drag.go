@@ -65,7 +65,6 @@ func (d *Drag) On(handler Handler) {
 
 func (d *Drag) Handle(e Event) {
 	if d.inertia != nil {
-		// Handle dragging with inertia
 		InertiaMove := func(t, dt time.Duration) bool {
 			dx, dy := d.inertia.Damp().Get()
 			if math.Abs(dx) < 1 && math.Abs(dy) < 1 {

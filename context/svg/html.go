@@ -7,14 +7,12 @@ import (
 	"strconv"
 )
 
-// HTML
 type HTML struct {
 	*Element
 	head *Element
 	body *Element
 }
 
-// NewHTML
 func NewHTML() (*HTML, error) {
 	html := NewDom().CreateElementNS("", "html")
 	if html == nil {
@@ -33,7 +31,6 @@ func NewHTML() (*HTML, error) {
 	return &HTML{html, head, body}, nil
 }
 
-// AddSVG
 func (html *HTML) AddSVG(id string, width, height int) (*Element, error) {
 	svg := html.CreateElementNS(SVG_NS, "svg")
 	if svg == nil {
@@ -55,7 +52,6 @@ func (html *HTML) AddSVG(id string, width, height int) (*Element, error) {
 	return svg, nil
 }
 
-// AddCanvas
 func (html *HTML) AddCanvas(id string, width, height int) (*Element, error) {
 	canvas := html.CreateElementNS("", "canvas")
 	if canvas == nil {
@@ -68,7 +64,6 @@ func (html *HTML) AddCanvas(id string, width, height int) (*Element, error) {
 	return canvas, nil
 }
 
-// WriteDocumentTo writes the complete html document, doctype included, to w.
 func (html *HTML) WriteDocumentTo(w io.Writer) (n int64, err error) {
 	sn, err := io.WriteString(w, `<!DOCTYPE html>`+"\n")
 	n += int64(sn)
@@ -80,7 +75,6 @@ func (html *HTML) WriteDocumentTo(w io.Writer) (n int64, err error) {
 	return
 }
 
-// SaveToFile
 func (html *HTML) SaveToFile(filePath string) error {
 	f, err := os.Create(filePath)
 	if err != nil {

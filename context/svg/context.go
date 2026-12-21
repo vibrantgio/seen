@@ -10,22 +10,19 @@ import (
 	"github.com/vibrantgio/seen/zoom"
 )
 
-// Context
 type Context struct {
 	svg    *Element
 	render []func()
 
-	// Precision is the decimal precision used when formatting coordinates into
-	// SVG attributes: 0 snaps to whole pixels, N keeps N decimal places, -1
-	// emits the shortest round-tripping string. It is read live at render time,
-	// so it may be set any time before Render. Defaults to 3.
+	// For the coordinates in the SVG attributes: 0 snaps to whole pixels, N
+	// keeps N decimal places, -1 emits the shortest round-tripping string. It is
+	// read live at render time, so it may be set any time before Render.
 	Precision int
 }
 
 var _ context.Context = (*Context)(nil)
 
-// NewContext creates a render context to the element with the
-// specified 'elementId'. This element should be an 'svg' element.
+// The element should be an 'svg' element.
 func NewContext(element *Element, layers ...layer.Layer) *Context {
 	if element == nil {
 		return nil

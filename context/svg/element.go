@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// Element
 type Element struct {
 	*Dom
 

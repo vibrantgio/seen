@@ -2,7 +2,6 @@ package svg
 
 import "github.com/vibrantgio/seen/canvas"
 
-// Rect
 type Rect struct {
 	*Styler
 	precision *int

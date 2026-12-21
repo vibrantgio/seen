@@ -5,7 +5,6 @@ import (
 	"github.com/vibrantgio/seen/canvas"
 )
 
-// Text
 type Text struct {
 	makeElement func() *Element
 	precision   *int

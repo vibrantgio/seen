@@ -11,11 +11,6 @@ type Handler interface {
 	VisitObject(Object, matrix.Matrix)
 }
 
-// Visitor manages scene graph coordinate transformations. It maintains the
-// 'model transform' the object-space to world-space coordinate transform that
-// allows local object coordinates to be transformed into world coordinates. It
-// supports push/pop operations to correctly compose transformations as you
-// enter and exit shapes or groups.
 type Visitor interface {
 	VisitGroup(*Group)
 	VisitLight(Light)
@@ -63,7 +58,6 @@ func (v *graphVisitor) VisitGroup(g *Group) {
 		case *Group:
 			child.Accept(v)
 		default:
-			// skip
 		}
 	}
 	v.Pop()
