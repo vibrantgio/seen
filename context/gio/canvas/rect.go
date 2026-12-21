@@ -11,7 +11,6 @@ import (
 	"github.com/vibrantgio/seen/color"
 )
 
-// Rect
 type Rect struct {
 	*op.Ops
 	Width  float32
@@ -30,7 +29,6 @@ func (rect *Rect) CornerRadius(rx, ry float64) canvas.RectPainter {
 	return rect
 }
 
-// Fill the rect
 func (rect *Rect) Fill(style canvas.Style) {
 	if c, present := style["fill"]; present {
 		if fill, err := color.ColorWithString(c); err == nil {

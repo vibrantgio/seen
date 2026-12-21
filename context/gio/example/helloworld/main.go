@@ -50,33 +50,27 @@ func Scene(context *gio.Context, width, height unit.Dp) layout.Widget {
 		size = float64(width)
 	}
 
-	// Create sphere shape with randomly colored faces
 	shape := shape.Sphere(2)
 	size *= 0.45
 	shape.SetScale(size, size, size)
 	shape.Faces().SetColorFrom(color.NewDriftingSourceWith(color.Opacity(0.9)))
 
-	// Create a scene and add the shape to group
 	scene := seen.NewDefaultScene()
 	scene.ShowBackfaces = true
 	scene.Group.Add(shape)
 
-	// Create a layer that renders a scene by sorting the polygons
 	context.SetLayers(nsort.NewLayerForScene(scene))
 
-	// Slowly rotate sphere
 	context.Animate().OnBefore(func(t, dt time.Duration) {
 		dtms := float64(dt.Milliseconds())
 		shape.RotX(dtms * 1e-4).RotY(0.7 * dtms * 1e-4)
 	}).Start()
 
-	// Enable drag-to-rotate
 	context.Drag(drag.Inertia(true)).On(func(e drag.Event) {
 		shape.RotX(e.Dy / 150).RotY(e.Dx / 150)
 		context.Render()
 	})
 
-	// Enable mouse-wheel zoom
 	context.Zoom().On(func(e zoom.Event) {
 		sx, sy, sz := shape.Scale()
 		shape.SetScale(sx*e.Zoom, sy*e.Zoom, sz*e.Zoom)

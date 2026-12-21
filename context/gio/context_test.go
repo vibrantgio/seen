@@ -11,8 +11,7 @@ import (
 	"gioui.org/op"
 )
 
-// frame draws one frame of ctx through a router and returns the wakeup the
-// frame asked for.
+// The result is the wakeup that the frame asked for.
 func frame(ctx *Context, r *input.Router) (time.Time, bool) {
 	ops := new(op.Ops)
 	gtx := layout.Context{Ops: ops, Now: time.Now(), Source: r.Source(), Constraints: layout.Exact(image.Pt(100, 100))}
@@ -28,8 +27,6 @@ func TestAContextWithNothingScheduledAsksForNoFrame(t *testing.T) {
 	}
 }
 
-// An animation changes the scene at each tick, so the frames it asks for come
-// at the tick's due time and never at once.
 func TestARunningAnimationAsksForTheFrameOfItsNextTick(t *testing.T) {
 	ctx := NewContext(new(app.Window))
 	ticks := 0

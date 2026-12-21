@@ -45,7 +45,6 @@ func GiftBox() {
 		app.Size(SIZE, SIZE),
 		app.MinSize(SIZE/2, SIZE/2))
 
-	// Colors to use
 	lightblue := color.Color{R: 1.0 / 255.0, G: 202.0 / 255.0, B: 252.0 / 255.0, A: 1.0}
 	darkblue := color.Color{R: 0.0, G: 130.0 / 255.0, B: 193.0 / 255.0, A: 1.0}
 	hardblue, _ := color.ColorWithString("#cceeff")
@@ -60,7 +59,6 @@ func GiftBox() {
 	boxfill := lightblue
 	ribbonfill := darkorange
 
-	// QuartRibbon
 	qrib := QuartRibbon()
 	qrib.Faces().SetFill(ribbonfill)
 	qrib.Faces().SetStroke(ribbonfill)
@@ -107,28 +105,21 @@ func GiftBox() {
 	qcorn4.SetScale(50, 50, 50)
 	qcorn4.SetRotation(quaternion.RotY(1.5 * math.Pi))
 
-	// A Gift Box has a lid and a ribbon around it
 	giftbox := seen.NewGroup(qrib, qrib2, qrib3, qrib4, qcorn, qcorn2, qcorn3, qcorn4)
 	giftbox.SetRotation(quaternion.RotX(0.25 * math.Pi).RotY(-0.25 * math.Pi))
 
-	// Create scene and add shape to group
 	scene := seen.NewDefaultScene()
 	scene.Shader = shader.Phong
 	scene.Group.Add(giftbox)
 	scene.Group.SetScale(3, 3, 3)
 
-	// Create separate layers for the stage.
 	background := backdrop.NewLayer(SIZE, SIZE, 0, 0, backdropfill)
 	curtain := backdrop.NewLayer(SIZE, SIZE/2, 0, 0, curtainfill)
 
-	// Create a layer that renders a scene by depth-sorting the polygons for
-	// the current eye
 	foreground := nsort.NewLayerForScene(scene)
 
-	// Create a context that renders into the gio window
 	context := gio.NewContext(window, background, curtain, foreground)
 
-	// Enable dragger-to-rotate
 	context.Drag(drag.Inertia(true)).On(func(e drag.Event) {
 		r := giftbox.Rotation()
 		r = quaternion.RotX(e.Dy / 150).Mul(r).RotY(e.Dx / 150)
@@ -136,7 +127,6 @@ func GiftBox() {
 		context.Render()
 	})
 
-	// Enable mouse-wheel zoom
 	context.Zoom().On(func(e zoom.Event) {
 		sx, sy, sz := giftbox.Scale()
 		giftbox.SetScale(sx*e.Zoom, sy*e.Zoom, sz*e.Zoom)
@@ -164,14 +154,12 @@ func GiftBox() {
 		}
 	}
 
-	// Save scene to png file
 	if should_save_to_png {
 		if window, err := headless.NewWindow(size.X, size.Y); err == nil {
 			window.Frame(ops)
 			src := image.NewRGBA(image.Rectangle{Max: window.Size()})
 			if err := window.Screenshot(src); err == nil {
 				dst := src
-				// Scale image when ppdp (pixels per device pixel) is not 1.0
 				if metric.PxPerDp != 1.0 {
 					sb := src.Bounds()
 					w, h := int(metric.PxToDp(sb.Dx())), int(metric.PxToDp(sb.Dy()))
@@ -197,7 +185,6 @@ func GiftBox() {
 		}
 	}
 
-	// Save scene to svg file
 	if should_save_to_svg {
 		svgdoc, err := svg.NewSVG("seen-svg", int(background.Width), int(background.Height))
 		if err != nil {
@@ -285,19 +272,14 @@ var QuartCornerPoints = [...]point.Point{
 	// box bottom
 	14: {X: 0.2, Y: -1, Z: 0.85},
 	15: {X: 0.2, Y: -1, Z: 0.2},
-	//
 	16: {X: 0.2, Y: 1 - chamfer, Z: 1.0},
 	17: {X: 1.0 - chamfer, Y: 1 - chamfer, Z: 1.0},
-	//
 	18: {X: 0.2, Y: 0.7 + chamfer, Z: 1.0},
 	19: {X: 1.0 - chamfer, Y: 0.7 + chamfer, Z: 1.0},
-	//
 	20: {X: 0.2, Y: 0.7, Z: 1.0 - chamfer},
 	21: {X: 1.0 - chamfer, Y: 0.7, Z: 1.0 - chamfer},
-	//
 	22: {X: 0.2, Y: 0.7, Z: 0.85},
 	23: {X: 0.85, Y: 0.7, Z: 0.85},
-	//
 	24: {X: 0.2, Y: -1, Z: 0.85},
 	25: {X: 0.85, Y: -1, Z: 0.85},
 }

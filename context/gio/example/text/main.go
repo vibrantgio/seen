@@ -35,7 +35,6 @@ func Text() {
 		app.Size(900, 500),
 		app.MinSize(450, 250))
 
-	// Generate some random data points
 	data := make([]float64, 0, 10)
 	for i := 0; i < 10; i++ {
 		data = append(data, rand.Float64()*80.0+20.0)
@@ -45,7 +44,6 @@ func Text() {
 	group := seen.NewGroup()
 	scene.Group.Add(group)
 
-	// Draw bars for data
 	for i, d := range data {
 		uc := shape.UnitCube()
 		uc.Faces().SetFill("#0088FF")
@@ -54,7 +52,6 @@ func Text() {
 		group.Add(uc)
 	}
 
-	// Draw text above bars
 	for i, d := range data {
 		opts := map[string]string{
 			"font-family": "Roboto",
@@ -72,27 +69,21 @@ func Text() {
 
 	group.SetScale(2, 2, 2)
 
-	// Create a layer that renders a scene by depth-sorting the polygons for
-	// the current eye
 	layer := nsort.NewLayerForScene(scene)
 
-	// Create a context that hooks seen into the gio window
 	context := gio.NewContext(window, layer)
 
-	// Slowly rotate the bar chart
 	context.Animate().OnBefore(func(t, dt time.Duration) {
 		dtms := float64(dt.Milliseconds())
 		group.SetRotation(group.Rotation().RotY(0.7 * dtms * 1e-4))
 	}).Start()
 
-	// Enable drag-to-rotate
 	context.Drag(drag.Inertia(true)).On(func(e drag.Event) {
 		r := quaternion.RotX(e.Dy / 150).Mul(group.Rotation()).RotY(e.Dx / 150)
 		group.SetRotation(r)
 		context.Render()
 	})
 
-	// Enable mouse-wheel zoom
 	context.Zoom().On(func(e zoom.Event) {
 		sx, sy, sz := group.Scale()
 		group.SetScale(sx*e.Zoom, sy*e.Zoom, sz*e.Zoom)
@@ -114,7 +105,6 @@ func Text() {
 		}
 	}
 
-	// Save scene to svg file
 	if should_save_to_svg {
 		const dx, dy, ppd = 900.0, 500.0, 1.0
 		svgdoc, err := svg.NewSVG("seen-svg", int(dx/ppd), int(dy/ppd))

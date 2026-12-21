@@ -6,7 +6,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Circle
 type Circle struct {
 	*op.Ops
 	center point.Point

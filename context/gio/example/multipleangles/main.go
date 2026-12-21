@@ -1,11 +1,5 @@
-// Command multipleangles shows the same scene from five angles at once: one
-// shared model — the Stanford bunny from bunny-low.obj — rendered through
-// five scenes that differ only in camera and viewport. The main 600x300 view
-// on top looks at the bunny straight on through a camera scaled 2x; beneath
-// it four 150x150 minis show the default camera plus the camera pitched a
-// quarter turn up and down and yawed a quarter turn sideways. Drag to rotate
-// the shared model: all five views update in lockstep. It is a Go port of
-// the original seen.js multipleangles demo (see main.coffee).
+// The model is the Stanford bunny from bunny-low.obj. This command is a Go port
+// of the original seen.js multipleangles demo (see main.coffee).
 package main
 
 import (
@@ -47,13 +41,10 @@ func MultipleAngles() {
 		app.Title("Seen - Same Scene, Multiple Angles"),
 		app.Size(600, 450))
 
-	// One model shared between all the scenes.
 	bunny := Bunny()
 	model := seen.NewGroupWithLights(light.DefaultLights()...)
 	model.Add(bunny)
 
-	// Five scenes render the shared model, each through its own camera and
-	// viewport; one nsort layer per scene composites them onto one canvas.
 	scenes := make([]*seen.Scene, 5)
 	layers := make([]layer.Layer, len(scenes))
 	for i := range scenes {
@@ -62,8 +53,6 @@ func MultipleAngles() {
 		layers[i] = nsort.NewLayerForScene(scenes[i])
 	}
 
-	// Zoom the main camera in 2x and angle the last three mini cameras to
-	// look from above, below and the side.
 	scenes[0].Camera.SetScale(2, 2, 2)
 	scenes[2].Camera.RotX(math.Pi / 2)
 	scenes[3].Camera.RotX(-math.Pi / 2)
@@ -71,7 +60,6 @@ func MultipleAngles() {
 
 	context := gio.NewContext(window, layers...)
 
-	// Drag-to-rotate the shared model; every view follows.
 	context.Drag(drag.Inertia(true)).On(func(e drag.Event) {
 		rotation := quaternion.RotY(e.Dx / 150).RotX(e.Dy / 150)
 		bunny.SetRotation(rotation.Mul(bunny.Rotation()))
@@ -79,16 +67,15 @@ func MultipleAngles() {
 	})
 
 	widget := gio.Widget(context, func(w, h unit.Dp) {
-		// The main view fills the window above a row of four minis.
 		mini := float64(w) / 4
 		for i, scene := range scenes {
 			ox, oy, vw, vh := 0.0, 0.0, float64(w), float64(h)-mini
 			if i > 0 {
 				ox, oy, vw, vh = float64(i-1)*mini, float64(h)-mini, mini, mini
 			}
-			// Fit each scene to its region, then move the eye over
-			// the world origin so every camera looks at the shared
-			// model while the pixels stay in the offset region.
+			// The eye moves over the world origin so every camera looks
+			// at the shared model while the pixels stay in the offset
+			// region.
 			scene.FitCenter(ox, oy, vw, vh)
 			scene.Camera.Eye = point.Pt(0, 0, vh)
 		}
@@ -107,10 +94,7 @@ func MultipleAngles() {
 	}
 }
 
-// Bunny builds the bunny model from the embedded OBJ file, posed and colored
-// like the original demo: scaled 8x, lowered 30 units, pitched, yawed and
-// rolled a quarter turn onto its feet, with a random walk of green hues
-// across the faces.
+// The model is posed and colored like the original demo.
 func Bunny() *seen.Group {
 	var faces face.Faces
 	for pts := range obj.Parse(bytes.NewReader(bunnyObj)) {
@@ -124,8 +108,7 @@ func Bunny() *seen.Group {
 	faces.SetColorFrom(&hueWalk{rng: rand.New(rand.NewSource(6)), hue: 0.35, step: 0.02})
 
 	// The scale and translation apply before the rotations, an order
-	// Transform's T*R*S cannot express in one node: bake the scale and
-	// translation into the shape and the rotations into a wrapping group.
+	// Transform's T*R*S cannot express in one node.
 	node := shape.NewShapeWithFaces("bunny", faces)
 	node.SetScale(8, 8, 8)
 	node.SetTranslation(0, -30, 0)
@@ -137,10 +120,9 @@ func Bunny() *seen.Group {
 	return group
 }
 
-// hueWalk mirrors seen.Colors.randomSurfaces2: each face's hue takes a small
-// random step away from the previous face's, here from a fixed seed so the
-// coloring is the same on every run, and with a smaller step than the
-// original's 0.1 so 400 faces of bunny stay within one family of hues.
+// This mirrors seen.Colors.randomSurfaces2, from a fixed seed so the coloring
+// is the same on every run, and with a smaller step than the original so 400
+// faces of bunny stay within one family of hues.
 type hueWalk struct {
 	rng  *rand.Rand
 	hue  float64

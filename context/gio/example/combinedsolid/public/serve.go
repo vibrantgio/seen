@@ -17,7 +17,6 @@ import (
 var fs embed.FS
 
 func main() {
-	// Create UI with basic HTML passed via data URI
 	ui, err := lorca.New("", "", 1000, 850)
 	if err != nil {
 		log.Fatal(err)
@@ -47,7 +46,6 @@ func main() {
 
 	ui.Load(fmt.Sprintf("http://%s/www", ln.Addr()))
 
-	// Wait until the interrupt signal arrives or browser window is closed
 	sigc := make(chan os.Signal, 1)
 	signal.Notify(sigc, os.Interrupt)
 	select {

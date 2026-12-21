@@ -43,8 +43,6 @@ func CombinedSolid() {
 		size = float64(width)
 	}
 
-	// Create a shape by subtracting a sphere from a cube
-
 	const redhue = 0.0
 	const greenhue = 0.333333
 	const bluehue = 0.666666
@@ -65,32 +63,26 @@ func CombinedSolid() {
 	node.SetScale(size*0.2, size*0.2, size*0.2)
 	node.Faces().SetColorFrom(color.NewDriftingSourceWith(color.Hue(hue), color.Lit(0.4), color.Drift(0.002)))
 
-	// Create scene and add shape to group
 	scene := seen.NewDefaultScene()
 	scene.ShowBackfaces = true
 	scene.Group.Add(node)
 
-	// Create a layer that renders a scene by depth-sorting the polygons for the current eye
 	layer := nsort.NewLayerForScene(scene)
 
-	// Create a render context that hooks seen into the gio window
 	context := gio.NewContext(window, layer)
 
-	// Slowly rotate sphere
 	context.Animate().OnBefore(func(t, dt time.Duration) {
 		dtms := float64(dt.Milliseconds())
 		r := quaternion.RotY(0.7 * dtms * 1e-4).RotX(dtms * 1e-4).Mul(node.Rotation())
 		node.SetRotation(r)
 	}).Start()
 
-	// Enable dragger-to-rotate
 	context.Drag(drag.Inertia(true)).On(func(e drag.Event) {
 		r := quaternion.RotY(e.Dx / 150).RotX(e.Dy / 150).Mul(node.Rotation())
 		node.SetRotation(r)
 		context.Render()
 	})
 
-	// Enable mouse-wheel zoom
 	context.Zoom().On(func(e zoom.Event) {
 		sx, sy, sz := node.Scale()
 		node.SetScale(sx*e.Zoom, sy*e.Zoom, sz*e.Zoom)
@@ -113,7 +105,6 @@ func CombinedSolid() {
 		}
 	}
 
-	// Save scene to svg file
 	if should_save_to_svg {
 		doc, err := svg.NewSVG("seen-svg", int(width), int(height))
 		if err != nil {

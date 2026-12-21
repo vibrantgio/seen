@@ -24,14 +24,10 @@ import (
 	"github.com/vibrantgio/seen/color"
 )
 
-// Locale
-
 var Locale = EN_US
 var EN_US = system.Locale{Language: "en-US", Direction: system.LTR}
 var NL = system.Locale{Language: "nl", Direction: system.LTR}
 var ZH_CN = system.Locale{Language: "zh-CN", Direction: system.LTR}
-
-// Fonts
 
 var RegularNormal = font.Font{Typeface: "Roboto", Style: font.Regular, Weight: font.Normal}
 var RegularBold = font.Font{Typeface: "Roboto", Style: font.Regular, Weight: font.Bold}
@@ -67,15 +63,12 @@ func FontFaces() []font.FontFace {
 	return fontfaces.collection[0:n:n]
 }
 
-// Text
 type Text struct{ *op.Ops }
 
 var shaper = text.NewShaper(text.WithCollection(FontFaces()))
 
-// FillText
-// transform is an affine matrix approximating a 3D transform of the plane on which the text is to be painted.
-// text is the text to be painted.
-// Style supports the following keys: fill, font, text-anchor
+// t is an affine matrix approximating a 3D transform of the plane on which
+// the text is to be painted.
 func (p *Text) FillText(t affine.Matrix, txt string, style canvas.Style) {
 	aff := f32.NewAffine2D(float32(t.A), float32(t.C), float32(t.E), float32(t.B), float32(t.D), float32(t.F))
 	defer op.Affine(aff).Push(p.Ops).Pop()

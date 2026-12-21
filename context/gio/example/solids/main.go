@@ -1,15 +1,3 @@
-// Command solids showcases the three CSG boolean operations of the solid
-// package: the union, difference and intersection of the same cube and
-// sphere, side by side —
-//
-//	cube := Cube()
-//	sphere := Sphere(Radius(1.3))
-//	cube.Union(sphere)     // left,   red
-//	cube.Subtract(sphere)  // middle, green
-//	cube.Intersect(sphere) // right,  blue
-//
-// All three solids rotate in lockstep so the differences between the
-// operations stay comparable. Drag to rotate them yourself, scroll to zoom.
 package main
 
 import (
@@ -48,8 +36,7 @@ func Solids() {
 
 	size := float64(height)
 
-	// A 2x2x2 cube and a sphere that pokes through its faces. All three
-	// operations combine the SAME two solids.
+	// The sphere pokes through the faces of the 2x2x2 cube.
 	cube := Cube()
 	sphere := Sphere(Radius(1.3))
 
@@ -84,15 +71,14 @@ func Solids() {
 		nodes[i] = node
 	}
 
-	// nsort: the solids' model matrices change every frame (rotation), and
-	// concave CSG output orders exactly under the per-eye depth sort without
-	// the per-frame tree rebuild and split seams the BSP layer would cost.
+	// The solids' model matrices change every frame, and concave CSG output
+	// orders exactly under nsort's per-eye depth sort without the per-frame
+	// tree rebuild and split seams the BSP layer would cost.
 	layer := nsort.NewLayerForScene(scene)
 
-	// Create a render context that hooks seen into the gio window
 	context := gio.NewContext(window, layer)
 
-	// Rotate all three solids in lockstep so the ops stay comparable.
+	// The three solids rotate in lockstep so the operations stay comparable.
 	rotate := func(dy, dx float64) {
 		for _, node := range nodes {
 			node.SetRotation(quaternion.RotY(dy).RotX(dx).Mul(node.Rotation()))
@@ -104,13 +90,11 @@ func Solids() {
 		rotate(0.7*dtms*1e-4, dtms*1e-4)
 	}).Start()
 
-	// Enable drag-to-rotate
 	context.Drag(drag.Inertia(true)).On(func(e drag.Event) {
 		rotate(e.Dx/150, e.Dy/150)
 		context.Render()
 	})
 
-	// Enable mouse-wheel zoom
 	context.Zoom().On(func(e zoom.Event) {
 		for _, node := range nodes {
 			sx, sy, sz := node.Scale()

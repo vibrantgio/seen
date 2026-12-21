@@ -37,10 +37,8 @@ func NoisyWavePatch() {
 		app.Title("Seen - Noisy Wave Patch"),
 		app.Size(width, height))
 
-	// Create a context that hooks seen into the gio window
 	context := gio.NewContext(window)
 
-	// Create patch of triangles that spans the view
 	equilateralAltitude := math.Sqrt(3.0) / 2.0
 	triangleScale := 70.0
 	patch_width := float64(width) * 1.5
@@ -54,16 +52,13 @@ func NoisyWavePatch() {
 	shape.SetTranslation(-patch_width/2, -patch_height/2+80, 0)
 	shape.Faces().SetColorFrom(color.NewDriftingSource())
 
-	// Create scene and add shape to group
 	scene := seen.NewDefaultScene()
 	scene.ShowBackfaces = true
 	scene.Group.Add(shape)
 
-	// Create a layer that renders a scene by depth-sorting the polygons for the current eye
 	layer := nsort.NewLayerForScene(scene)
 	context.SetLayers(layer)
 
-	// Apply animated 3D simplex noise to patch vertices
 	noiser := noise.NewSimplex3D(0)
 	context.Animate().OnBefore(func(t, dt time.Duration) {
 		faces := shape.Faces()
@@ -72,8 +67,8 @@ func NoisyWavePatch() {
 				tms := float64(t.Milliseconds())
 				faces[i].Points[j].Z = noiser.Noise(p.X/8.0, p.Y/8.0, tms*1e-4) / 2
 			}
-			// Since we're modifying the point directly, we need to mark the face dirty
-			// to make sure the cache doesn't ignore the change
+			// The point changes in place, so the face is marked dirty; otherwise the
+			// cache ignores the change.
 			faces[i].Dirty = true
 		}
 	}).Start()
@@ -95,7 +90,6 @@ func NoisyWavePatch() {
 		}
 	}
 
-	// Save scene to svg file
 	if should_save_to_svg {
 		doc, err := svg.NewSVG("seen-svg", int(width), int(height))
 		if err != nil {

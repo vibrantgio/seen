@@ -15,14 +15,12 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Path
 type Path struct {
 	*op.Ops
 	Points []f32.Point
 }
 
-// Set up the path to be painted. Then use Fill and/or Stroke to
-// actually paint it.
+// After it, use Fill and/or Stroke to paint the path.
 func (path *Path) Path(points []point.Point) canvas.PathPainter {
 	path.Points = nil
 	for _, pt := range points {
@@ -31,7 +29,6 @@ func (path *Path) Path(points []point.Point) canvas.PathPainter {
 	return path
 }
 
-// Fill the path
 func (p *Path) Fill(style canvas.Style) {
 	if len(p.Points) == 0 {
 		return
@@ -60,7 +57,6 @@ func (p *Path) Fill(style canvas.Style) {
 	state.Pop()
 }
 
-// Stroke the outline of the path.
 // Key "stroke-width" is supported in style.
 func (p *Path) Stroke(style canvas.Style) {
 	if len(p.Points) == 0 {

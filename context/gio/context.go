@@ -20,7 +20,6 @@ import (
 	"github.com/vibrantgio/seen/zoom"
 )
 
-// Context
 type Context struct {
 	window   *app.Window
 	layers   []layer.Layer
@@ -30,7 +29,6 @@ type Context struct {
 
 var _ context.Context = (*Context)(nil)
 
-// NewContext creates a render context for the given gio app.Window.
 func NewContext(window *app.Window, layers ...layer.Layer) *Context {
 	t := &Context{window: window}
 	t.SetLayers(layers...)
@@ -42,14 +40,14 @@ func (c *Context) SetLayers(layers ...layer.Layer) {
 }
 
 func (c *Context) Render() {
-	// Calling this will result in Process being called asynchronically
+	// This results in Process being called asynchronously.
 	c.window.Invalidate()
 }
 
-// Process runs the due tasks first, so an animation tick's change is drawn in
-// this frame. It then draws the layers and asks for the next frame at the time
-// the next task is due. A frame asked for at once would redraw the scene at the
-// display's refresh rate while the scene changes only at each tick.
+// The due tasks run before the layers draw, so an animation tick's change is
+// drawn in this frame. The next frame is asked for at the time the next task is
+// due: a frame asked for at once would redraw the scene at the display's
+// refresh rate while the scene changes only at each tick.
 func (c *Context) Process(gtx layout.Context) {
 	seen.Scheduler.Run()
 	canvas := &canvas.Canvas{Ops: gtx.Ops}
@@ -67,9 +65,9 @@ func (c *Context) Process(gtx layout.Context) {
 	}
 }
 
-// Animate returns an animation whose ticks Process runs. Process asks for the
-// frame of each tick, so a tick does not invalidate the window: an
-// invalidation during a frame asks for one more frame at once.
+// Process runs the ticks of the animation and asks for the frame of each tick,
+// so a tick does not invalidate the window: an invalidation during a frame asks
+// for one more frame at once.
 func (c *Context) Animate() animation.Animator {
 	return &animation.Animation{}
 }
