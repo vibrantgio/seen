@@ -6,8 +6,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// ShaderData stores pre-computed values necessary for shading
-// with a certain light.
 type ShaderData struct {
 	Kind      Kind
 	Point     point.Point

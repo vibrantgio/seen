@@ -8,18 +8,14 @@ import (
 	"github.com/vibrantgio/seen/transform"
 )
 
-// Light object holds the attributes and transformation of a light source.
 type Light struct {
 	transform.Transform
 	Kind  Kind
 	Point point.Point
 
-	// Color is the color of the light.
 	Color color.Color
 
-	// Intensity should be a value between 0.0 and 1.0 that determines the
-	// ammount of light contributed by this light. An intensity of 0.0
-	// effectively turns the light off while a value of 1.0 will add the
+	// A value between 0.0 and 1.0: 0.0 turns the light off, and 1.0 adds the
 	// value of the Color field to the face being lit.
 	Intensity intensity.Intensity
 
@@ -42,7 +38,6 @@ func (l Light) IsEnabled() bool {
 	return l.Enabled
 }
 
-// ShaderData pre-computes values necessary for shading.
 func (l Light) ShaderData(model matrix.Matrix) (lsd ShaderData) {
 	lsd.Kind = l.Kind
 	lsd.Point = l.Point.Mul(model)

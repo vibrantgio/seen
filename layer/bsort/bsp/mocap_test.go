@@ -10,10 +10,8 @@ import (
 	"github.com/vibrantgio/seen/mocap"
 )
 
-// TestMocapInvariant builds a BSP tree from a posed motion-capture skeleton
-// — organic geometry whose bones genuinely interpenetrate at every joint —
-// and verifies the splitter upholds the BSP invariant there too: no polygon
-// in the tree straddles any ancestor partition plane.
+// A posed motion-capture skeleton is organic geometry whose bones
+// interpenetrate at every joint.
 func TestMocapInvariant(t *testing.T) {
 	h, err := bvh.Load("../../../bvh/testdata/01_06.bvh")
 	if err != nil {

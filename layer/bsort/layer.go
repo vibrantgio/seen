@@ -9,7 +9,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Layer implements the layer.Layer interface.
 type Layer struct {
 	scene *seen.Scene
 	cache ShaderCache
@@ -18,13 +17,11 @@ type Layer struct {
 
 var _ layer.Layer = (*Layer)(nil)
 
-// NewLayerForScene returns the splitting-BSP layer: exact painter's order
-// from ANY eye, with polygons that straddle a partition plane cut into
-// pieces at build time. The tree is world-space and rebuilt only when world
-// geometry changes, so its build cost amortises across camera motion —
-// which makes this the layer for STATIC geometry under a moving eye. For
-// per-frame dynamic geometry (noise fields, mocap) use layer/nsort, which
-// orders for the current eye and cuts only on genuine occlusion cycles.
+// The tree is world-space and rebuilt only when world geometry changes, so its
+// build cost amortises across camera motion: this layer is for static
+// geometry under a moving eye. For per-frame dynamic geometry use
+// layer/nsort, which orders for the current eye and cuts only on genuine
+// occlusion cycles.
 func NewLayerForScene(scene *seen.Scene) layer.Layer {
 	return &Layer{
 		scene: scene,
@@ -32,15 +29,9 @@ func NewLayerForScene(scene *seen.Scene) layer.Layer {
 	}
 }
 
-// RenderOn renders all faces that are part of the shapes and objects
-// in the scene on to the given canvas
 func (s *Layer) RenderOn(canvas canvas.Canvas) {
-	// projection matrix transforms points from world space through the
-	// camera's view (world transform, eye, normalization) and projection
-	// into normalized screen space.
 	projection := s.scene.Camera.Projection.Mul(s.scene.Camera.View())
 
-	// Last transformation from normalized screen space into real screen space.
 	viewport := s.scene.Viewport.Screen
 
 	shader := NewShader(s.cache)
@@ -53,12 +44,10 @@ func (s *Layer) RenderOn(canvas canvas.Canvas) {
 		s.tree = bsp.NewTree(planes)
 	}
 
-	// The eye (center of projection) in world space. The BSP planes, their
-	// barycenters and normals are all in world space, so Display needs the
-	// eye in world space too (see camera.EyeInWorld for the derivation).
+	// The BSP planes, their barycenters and normals are all in world space, so
+	// Display needs the eye in world space too.
 	eye := s.scene.Camera.EyeInWorld()
 
-	// Walk the bsp tree and render the render face back to front
 	s.tree.Display(eye, func(plane []bsp.Plane) {
 		for i := range plane {
 			frag := s.cache[plane[i].Id]
@@ -72,10 +61,9 @@ func (s *Layer) RenderOn(canvas canvas.Canvas) {
 				}
 				points := frag.ScreenSpace.Points
 				if plane[i].Piece {
-					// A piece split off a straddling face renders its own
-					// polygon — the cached coordinates hold the whole face.
-					// Project the piece's world-space points through the
-					// same clip + viewport path the cache went through.
+					// A piece split off a straddling face renders its own polygon: the cached
+					// coordinates hold the whole face. The piece's world-space points go through
+					// the same clip and viewport path that the cache went through.
 					clipped := make(point.Points, len(plane[i].Points))
 					if !plane[i].Points.Clip(projection, -2, clipped) {
 						continue

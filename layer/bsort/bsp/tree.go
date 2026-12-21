@@ -37,7 +37,7 @@ func (tree *Tree) Display(eye point.Point, f func([]Plane)) {
 		return
 	}
 	if tree.Plane[0].Normal.Dot(eye) < tree.Plane[0].Normal.Dot(tree.Plane[0].Barycenter) {
-		// eye in front of bsp.Plane
+		// The eye is in front of the plane.
 		if tree.Back != nil {
 			tree.Back.Display(eye, f)
 		}
@@ -46,7 +46,7 @@ func (tree *Tree) Display(eye point.Point, f func([]Plane)) {
 			tree.Front.Display(eye, f)
 		}
 	} else {
-		// eye in behind of bsp.Plane
+		// The eye is behind the plane.
 		if tree.Front != nil {
 			tree.Front.Display(eye, f)
 		}
@@ -58,7 +58,7 @@ func (tree *Tree) Display(eye point.Point, f func([]Plane)) {
 }
 
 func (tree *Tree) print(level int, sb *strings.Builder) {
-	sb.WriteString(fmt.Sprintf("%*s%s:%d\n", level*2, "", "face" /*tree.Plane[0].Kind*/, tree.Plane[0].Id))
+	sb.WriteString(fmt.Sprintf("%*s%s:%d\n", level*2, "", "face", tree.Plane[0].Id))
 	if tree.Front != nil {
 		tree.Front.print(level+1, sb)
 	}

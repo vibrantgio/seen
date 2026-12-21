@@ -1,30 +1,3 @@
-// Package ordercheck is a deterministic repro + regression harness for
-// painter-order (visibility) correctness, shared by the ordering layers.
-//
-// Each scene is built from explicit world-space faces and rendered through
-// the same SVG pipeline used by mocap/render_test.go, with the DEFAULT
-// IDENTITY CAMERA (no camera translation) so ordering is isolated from any
-// eye-position concern. The emitted SVG paths are parsed back (document
-// order == paint order) and, for chosen screen sample points, the polygon
-// painted LAST over that point is compared against the analytically-correct
-// nearest face (computed by intersecting the eye ray with each covering
-// face's plane).
-//
-// The scenes are the two classical painter's-algorithm killers plus a
-// control:
-//
-//   - "cross": two quads interpenetrating in an X — a polygon must paint
-//     in front of the other on one side and behind it on the other;
-//   - "cycle": three bars in a non-transitive occlusion cycle — no linear
-//     whole-polygon order exists;
-//   - "coplanar-control": disjoint squares whose paint order is irrelevant,
-//     guarding the harness against false positives.
-//
-// A layer passes only by CUTTING polygons where the view demands it: bsort
-// does so view-independently at tree-build time (bsp.NewTree), nsort
-// view-dependently when it detects a cycle from the current eye. zsort,
-// which never cuts, is approximate by design and is not run against this
-// harness.
 package ordercheck
 
 import (
@@ -48,31 +21,24 @@ const (
 	viewSize = 500.0
 )
 
-// faceSpec is one quad described by its world-space points and the distinct
-// flat fill color (a "#RRGGBB" with channels restricted to 00/FF so Color.Hex()
-// round-trips exactly) used to recover which face was painted.
+// The fill's channels are restricted to 00/FF so that Color.Hex() round-trips
+// exactly: the fill identifies which face was painted.
 type faceSpec struct {
 	name  string
-	hex   string // e.g. "#FF0000"
+	hex   string
 	world []point.Point
 }
 
-// ---------------------------------------------------------------------------
-// Projection math, mirrored from the layers' RenderOn.
-// ---------------------------------------------------------------------------
-
-// fitView returns the camera and viewport configured exactly as renderScene
-// configures the rendered scenes: the default identity-transform camera
-// fitted to the square view with Scene.FitCenter.
+// It must configure the camera and viewport exactly as renderScene configures
+// the rendered scenes.
 func fitView() (camera.Camera, viewport.Viewport) {
 	s := seen.NewScene() // Camera is camera.Default
 	s.FitCenter(0, 0, viewSize, viewSize)
 	return s.Camera, s.Viewport
 }
 
-// projectPoint maps a world point to screen coordinates exactly as the
-// renderers do: projection -> clip (reject when clip-space z <= -2) ->
-// perspective divide -> screen mapping.
+// It must map a world point exactly as the renderers do: projection -> clip
+// (reject when clip-space z <= -2) -> perspective divide -> screen mapping.
 func projectPoint(p point.Point) (sx, sy float64, ok bool) {
 	cam, vp := fitView()
 	proj := cam.Projection.Mul(cam.View())
@@ -84,15 +50,13 @@ func projectPoint(p point.Point) (sx, sy float64, ok bool) {
 	return rx, ry, true
 }
 
-// eyePoint recovers the eye location the renderers use for back-to-front
-// order: Camera.EyeInWorld, the preimage of the view-space origin under the
-// view transform, with the same degenerate-view fallback the renderers keep.
+// It must recover the eye that the renderers use for back-to-front order,
+// with the same degenerate-view fallback that the renderers keep.
 func eyePoint() point.Point {
 	cam, _ := fitView()
 	return cam.EyeInWorld()
 }
 
-// projectPoly projects all the points of a face to screen space.
 func projectPoly(world []point.Point) [][2]float64 {
 	out := make([][2]float64, len(world))
 	for i, p := range world {
@@ -105,12 +69,8 @@ func projectPoly(world []point.Point) [][2]float64 {
 	return out
 }
 
-// ---------------------------------------------------------------------------
-// Geometry helpers.
-// ---------------------------------------------------------------------------
-
-// planeNormalD returns the plane (unit normal, offset d with n.x == d) using the
-// same winding convention as point.Points.Normal: cross(p1-p0, p_last-p0).
+// It uses the winding convention of point.Points.Normal: cross(p1-p0,
+// p_last-p0). d is the offset with n.x == d.
 func planeNormalD(pts []point.Point) (n point.Point, d float64) {
 	p0, p1, pl := pts[0], pts[1], pts[len(pts)-1]
 	n = p1.Minus(p0).Cross(pl.Minus(p0)).Normalize()
@@ -118,7 +78,6 @@ func planeNormalD(pts []point.Point) (n point.Point, d float64) {
 	return
 }
 
-// rayPlaneT intersects the ray E + t*dir with the plane n.x == d.
 func rayPlaneT(E, dir, n point.Point, d float64) (t float64, ok bool) {
 	denom := n.Dot(dir)
 	if math.Abs(denom) < 1e-12 {
@@ -127,8 +86,7 @@ func rayPlaneT(E, dir, n point.Point, d float64) (t float64, ok bool) {
 	return (d - n.Dot(E)) / denom, true
 }
 
-// pointInPoly reports whether (px,py) is inside the screen polygon by ray
-// casting. Sample points are chosen well away from edges/vertices.
+// Sample points are chosen well away from edges and vertices.
 func pointInPoly(px, py float64, poly [][2]float64) bool {
 	inside := false
 	j := len(poly) - 1
@@ -146,15 +104,10 @@ func pointInPoly(px, py float64, poly [][2]float64) bool {
 	return inside
 }
 
-// ---------------------------------------------------------------------------
-// The analytically correct answer.
-// ---------------------------------------------------------------------------
-
-// expectedFace returns the name of the face that is actually nearest the eye
-// along the ray through sampleWorld (which must lie on one of the faces). It also
-// returns how many faces cover the sample's screen projection (a harness sanity
-// figure). The ray direction is the exact eye->sampleWorld direction, so no
-// screen unprojection is needed and the answer matches the real 3D geometry.
+// sampleWorld must lie on one of the faces. covering counts the faces that
+// cover the sample's screen projection, as a harness sanity figure. The ray
+// direction is the exact eye->sampleWorld direction, so no screen
+// unprojection is needed.
 func expectedFace(sampleWorld point.Point, faces []faceSpec) (name string, covering int) {
 	E := eyePoint()
 	sx, sy, ok := projectPoint(sampleWorld)
@@ -178,23 +131,16 @@ func expectedFace(sampleWorld point.Point, faces []faceSpec) (name string, cover
 	return name, covering
 }
 
-// ---------------------------------------------------------------------------
-// Rendering + SVG parsing.
-// ---------------------------------------------------------------------------
-
-// renderScene builds a scene from the face specs and renders it through the
-// SVG pipeline with the layer under test, returning the document. Every face
-// gets a flat fill so it is always emitted; ShowBackfaces is on so backface
-// culling never drops a face (isolating the ordering behaviour). The Flat
-// shader ignores lights, so the emitted fill color equals the face's material
-// color exactly.
+// Every face gets a flat fill so it is always emitted; ShowBackfaces is on so
+// backface culling never drops a face. The Flat shader ignores lights, so the
+// emitted fill color equals the face's material color exactly.
 func renderScene(t *testing.T, id string, faces []faceSpec, layerFor func(*seen.Scene) layer.Layer) *svg.SVG {
 	t.Helper()
 
-	scene := seen.NewScene() // no lights needed with the Flat shader
+	scene := seen.NewScene()
 	scene.Shader = shader.Flat
 	scene.ShowBackfaces = true
-	scene.Camera = camera.Default // explicit: default identity-transform camera
+	scene.Camera = camera.Default // the identity camera isolates the ordering from the eye position
 	scene.FitCenter(0, 0, viewSize, viewSize)
 
 	for _, fs := range faces {
@@ -220,17 +166,14 @@ func renderScene(t *testing.T, id string, faces []faceSpec, layerFor func(*seen.
 	return doc
 }
 
-// paintedPath is one emitted SVG <path>: its fill color (lowercased "#rrggbb")
-// and its screen polygon. Slice order == document order == paint order.
+// fill is lowercased "#rrggbb". Slice order == document order == paint order.
 type paintedPath struct {
 	fill string
 	poly [][2]float64
 }
 
-// parsePaths walks the SVG DOM (svg -> layer <g> -> <path> children) in document
-// order, extracting fill color and polygon points from each path. Walking the
-// ordered DOM tree (rather than regexing the serialized string, whose attribute
-// order is map-random) keeps paint order exact.
+// Walking the ordered DOM tree, rather than regexing the serialized string,
+// whose attribute order is map-random, keeps paint order exact.
 func parsePaths(t *testing.T, doc *svg.SVG) []paintedPath {
 	t.Helper()
 	var out []paintedPath
@@ -262,7 +205,6 @@ func parsePaths(t *testing.T, doc *svg.SVG) []paintedPath {
 	return out
 }
 
-// fillFromStyle pulls the lowercased fill color out of a "k:v;k:v;" style string.
 func fillFromStyle(style string) string {
 	for _, part := range strings.Split(style, ";") {
 		kv := strings.SplitN(part, ":", 2)
@@ -273,12 +215,8 @@ func fillFromStyle(style string) string {
 	return ""
 }
 
-// parsePathD parses an SVG path "d" emitted by context/svg/path.go. The exact
-// format is "M{x} {y}L{x} {y}L{x} {y}..." -- the command letter is glued to the
-// x of each coordinate pair and the pair's two numbers are space separated
-// (precision 3); there is no explicit Z, so the polygon is implicitly closed.
-// We replace the M/L commands with spaces, leaving a flat space-separated list
-// of numbers, then read them in (x,y) pairs.
+// d has the format that context/svg/path.go emits: "M{x} {y}L{x} {y}...",
+// with precision 3 and no explicit Z, so the polygon is implicitly closed.
 func parsePathD(t *testing.T, d string) [][2]float64 {
 	t.Helper()
 	flat := strings.NewReplacer("M", " ", "L", " ", "Z", " ", "z", " ").Replace(d)
@@ -301,8 +239,6 @@ func parsePathD(t *testing.T, d string) [][2]float64 {
 	return poly
 }
 
-// gotFace returns the color of the LAST painted path (document order) whose
-// polygon covers (sx,sy), and whether any path covered it at all.
 func gotFace(paths []paintedPath, sx, sy float64) (fill string, covered bool) {
 	for _, p := range paths {
 		if pointInPoly(sx, sy, p.poly) {
@@ -313,7 +249,6 @@ func gotFace(paths []paintedPath, sx, sy float64) (fill string, covered bool) {
 	return
 }
 
-// colorToName builds the fill->name map for a scene (lowercased hex).
 func colorToName(faces []faceSpec) map[string]string {
 	m := make(map[string]string, len(faces))
 	for _, f := range faces {
@@ -322,14 +257,8 @@ func colorToName(faces []faceSpec) map[string]string {
 	return m
 }
 
-// ---------------------------------------------------------------------------
-// The scenes.
-// ---------------------------------------------------------------------------
-
-// crossFaces: two quads interpenetrating in an X about the line x==0. Quad A
-// slopes z=+x (front for x>0), quad B slopes z=-x (front for x<0). Each straddles
-// the other's plane; A is nearer for x>0, B for x<0. No single whole-polygon
-// paint order is right on both sides.
+// Quad A slopes z=+x and quad B z=-x; each straddles the other's plane, so no
+// single whole-polygon paint order is right on both sides of x==0.
 func crossFaces() []faceSpec {
 	const w, h = 120.0, 120.0
 	A := []point.Point{point.Pt(-w, -h, -w), point.Pt(w, -h, w), point.Pt(w, h, w), point.Pt(-w, h, -w)}
@@ -340,11 +269,10 @@ func crossFaces() []faceSpec {
 	}
 }
 
-// cycleFaces: the three edges of an equilateral triangle, each a thin quad whose
-// world z ramps from -60 at its start vertex to +60 at its end vertex. Eye is at
-// +z, so the larger-z (ending) bar is in front at each corner. The three corner
-// overlaps therefore form a non-transitive occlusion cycle: 0>1, 1>2, 2>0. No
-// linear paint order can satisfy all three corners.
+// Each bar's world z ramps from -60 at its start vertex to +60 at its end
+// vertex, and the eye is at +z, so the ending bar is in front at each corner.
+// The three corner overlaps form a non-transitive occlusion cycle: no linear
+// paint order can satisfy all three corners.
 func cycleFaces() []faceSpec {
 	V0 := point.Pt(120, 0, 0)
 	V1 := point.Pt(-60, 103.9, 0)
@@ -355,7 +283,7 @@ func cycleFaces() []faceSpec {
 		dx, dy := b.X-a.X, b.Y-a.Y
 		L := math.Hypot(dx, dy)
 		ux, uy := dx/L, dy/L
-		px, py := -uy, ux // perpendicular
+		px, py := -uy, ux
 		sx, sy := a.X-ux*over, a.Y-uy*over
 		ex, ey := b.X+ux*over, b.Y+uy*over
 		zr := (zHigh - zLow) / L
@@ -375,10 +303,8 @@ func cycleFaces() []faceSpec {
 	}
 }
 
-// controlFaces: two non-overlapping side-by-side squares at different z. Their
-// screen projections are disjoint, so paint order is irrelevant and this scene
-// renders correctly with any layer. It guards the harness against false
-// positives.
+// The screen projections are disjoint, so paint order is irrelevant: the
+// scene guards the harness against false positives.
 func controlFaces() []faceSpec {
 	L := []point.Point{point.Pt(-200, -50, 0), point.Pt(-100, -50, 0), point.Pt(-100, 50, 0), point.Pt(-200, 50, 0)}
 	R := []point.Point{point.Pt(100, -50, 80), point.Pt(200, -50, 80), point.Pt(200, 50, 80), point.Pt(100, 50, 80)}
@@ -388,22 +314,14 @@ func controlFaces() []faceSpec {
 	}
 }
 
-// sample is one screen sample point obtained by projecting a known world point
-// that lies on (the front face at) that location.
 type sample struct {
 	label  string
 	world  point.Point // a world point on the intended-visible face
-	expect string      // the analytically correct face name
+	expect string
 }
 
-// ---------------------------------------------------------------------------
-// The check.
-// ---------------------------------------------------------------------------
-
-// Run renders the cross, cycle and control scenes through the given layer
-// constructor and asserts that the face painted last over every sample point
-// is the analytically nearest one. tag distinguishes the layer under test in
-// SVG document ids and failure output.
+// tag distinguishes the layer under test in SVG document ids and failure
+// output.
 func Run(t *testing.T, tag string, layerFor func(*seen.Scene) layer.Layer) {
 	cases := []struct {
 		scene   string
@@ -455,10 +373,8 @@ func Run(t *testing.T, tag string, layerFor func(*seen.Scene) layer.Layer) {
 						tc.scene, s.label, s.world)
 				}
 
-				// Cross-check the declared expectation against the independent,
-				// analytically correct answer. A mismatch is a harness bug, not an
-				// artifact; surface it as Fatal so it can never masquerade as a
-				// visibility failure.
+				// A mismatch between the declared and the analytic answer is a harness bug,
+				// not an artifact: Fatal keeps it from passing as a visibility failure.
 				analytic, covering := expectedFace(s.world, tc.faces)
 				if analytic != s.expect {
 					t.Fatalf("harness bug: %s/%s analytic-nearest=%q but declared expect=%q (covering=%d)",

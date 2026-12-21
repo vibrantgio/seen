@@ -10,9 +10,9 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// The algorithm tests run orthographic: screen x/y ARE world x/y and the eye
-// sits at (0, 0, eyeZ) with every polygon well below it, so LARGER world z is
-// NEARER the eye. project is the identity — pieces keep their world x/y.
+// The algorithm tests run orthographic: screen x/y are world x/y and the eye
+// sits at (0, 0, eyeZ) with every polygon well below it, so larger world z is
+// nearer the eye. project is the identity: pieces keep their world x/y.
 
 const eyeZ = 1000.0
 
@@ -31,7 +31,6 @@ func rec(id int, pts ...point.Point) *record {
 	return r
 }
 
-// quad builds the rectangle [x0,x1]×[y0,y1] with z = zAt(x, y).
 func quad(id int, x0, y0, x1, y1 float64, zAt func(x, y float64) float64) *record {
 	return rec(id,
 		point.Pt(x0, y0, zAt(x0, y0)),
@@ -49,8 +48,8 @@ func run(t *testing.T, recs []*record) (order []*record, st stats) {
 	return order, st
 }
 
-// pointInPoly: winding-free convex containment — the point must be on one
-// consistent side of every edge (within slack, so edges count as inside).
+// Winding-free convex containment: the point must be on one consistent side
+// of every edge, within slack, so edges count as inside.
 func pointInPoly(poly point.Points, x, y float64) bool {
 	sign := 0.0
 	for i := range poly {
@@ -68,7 +67,6 @@ func pointInPoly(poly point.Points, x, y float64) bool {
 	return sign != 0
 }
 
-// topAt returns the id of the polygon painted last over screen point (x, y).
 func topAt(order []*record, x, y float64) (int, bool) {
 	id, found := 0, false
 	for _, r := range order {
@@ -79,12 +77,11 @@ func topAt(order []*record, x, y float64) (int, bool) {
 	return id, found
 }
 
-// verifyNoViolations asserts the painter invariant on the emitted order:
-// nothing painted earlier may occlude anything painted later. The only
-// tolerated exceptions are pairs whose EARLIER member was emitted without a
-// proof (forced tie-break or ops-cap fallback) — a later unverified record
-// excuses nothing, since verified emits proved themselves against everything
-// still unemitted at their time.
+// Nothing painted earlier may occlude anything painted later. The only
+// tolerated exceptions are pairs whose earlier member was emitted
+// without a proof (forced tie-break or ops-cap fallback). A later unverified
+// record excuses nothing, since verified emits proved themselves against
+// everything still unemitted at their time.
 func verifyNoViolations(t *testing.T, order []*record, st stats) {
 	t.Helper()
 	violations := 0
@@ -104,7 +101,6 @@ func verifyNoViolations(t *testing.T, order []*record, st stats) {
 	}
 }
 
-// TestOrderDisjoint: screen-disjoint polygons never interact.
 func TestOrderDisjoint(t *testing.T) {
 	flat := func(z float64) func(x, y float64) float64 { return func(_, _ float64) float64 { return z } }
 	order, st := run(t, []*record{
@@ -116,14 +112,12 @@ func TestOrderDisjoint(t *testing.T) {
 	}
 }
 
-// TestOrderStack: overlapping parallel quads emit far to near with no
-// resolver work — the plane tests prove the sorted order.
 func TestOrderStack(t *testing.T) {
 	flat := func(z float64) func(x, y float64) float64 { return func(_, _ float64) float64 { return z } }
 	order, st := run(t, []*record{
-		quad(2, -40, -40, 40, 40, flat(100)), // nearer
-		quad(1, -50, -50, 50, 50, flat(0)),   // farther
-		quad(3, -30, -30, 30, 30, flat(200)), // nearest
+		quad(2, -40, -40, 40, 40, flat(100)),
+		quad(1, -50, -50, 50, 50, flat(0)),
+		quad(3, -30, -30, 30, 30, flat(200)),
 	})
 	if st.swaps != 0 || st.splits != 0 || st.forced != 0 {
 		t.Fatalf("stats %+v — want a pure sort", st)
@@ -133,8 +127,6 @@ func TestOrderStack(t *testing.T) {
 	}
 }
 
-// TestOrderNeighbors: edge-sharing tilted triangles — the height-field case —
-// must resolve by plane tests alone.
 func TestOrderNeighbors(t *testing.T) {
 	a := rec(1, point.Pt(0, 0, 10), point.Pt(100, 0, -5), point.Pt(0, 100, 3))
 	b := rec(2, point.Pt(100, 0, -5), point.Pt(100, 100, 12), point.Pt(0, 100, 3))
@@ -144,9 +136,8 @@ func TestOrderNeighbors(t *testing.T) {
 	}
 }
 
-// TestOrderSwapResolves: a slanted quad whose FAR corner sorts it first even
-// though it lies wholly in FRONT of a small quad where they overlap. One
-// move fixes the order; no cut.
+// The slanted quad's far corner sorts it first, though it lies wholly in front
+// of the small quad where they overlap.
 func TestOrderSwapResolves(t *testing.T) {
 	small := quad(1, -10, -10, 10, 10, func(_, _ float64) float64 { return 0 })
 	slanted := quad(2, -50, -50, 50, 50, func(x, _ float64) float64 { return -2*x + 50 })
@@ -164,12 +155,9 @@ func TestOrderSwapResolves(t *testing.T) {
 	verifyNoViolations(t, order, st)
 }
 
-// TestOrderCross: two quads interpenetrating in an X — the artifact-test
-// scene. No linear order of whole polygons is correct; exactly one cut must
-// resolve it, and each side of the intersection must show the right face.
 func TestOrderCross(t *testing.T) {
-	a := quad(1, -100, -100, 100, 100, func(x, _ float64) float64 { return x })  // nearer at +x
-	b := quad(2, -100, -100, 100, 100, func(x, _ float64) float64 { return -x }) // nearer at -x
+	a := quad(1, -100, -100, 100, 100, func(x, _ float64) float64 { return x })
+	b := quad(2, -100, -100, 100, 100, func(x, _ float64) float64 { return -x })
 	order, st := run(t, []*record{a, b})
 	if st.splits == 0 {
 		t.Fatalf("stats %+v — a cross cannot resolve without a cut", st)
@@ -183,13 +171,10 @@ func TestOrderCross(t *testing.T) {
 	verifyNoViolations(t, order, st)
 }
 
-// TestOrderCycle: three bars in a rock-paper-scissors occlusion cycle. A cut
-// must break the cycle and every corner must show the bar that is on top
-// there.
 func TestOrderCycle(t *testing.T) {
-	// Corners of a triangle; bar k runs corner k -> corner k+1, high (near,
-	// z=+50) at its head and low (far, z=-50) at its tail, so each bar
-	// crosses OVER the next bar's tail: 0 over 1 over 2 over 0.
+	// Bar k runs corner k -> corner k+1, high (near, z=+50) at its head and low
+	// (far, z=-50) at its tail, so each bar crosses over the next bar's tail: 0
+	// over 1 over 2 over 0.
 	corners := []point.Point{
 		point.Pt(100, 0, 0),
 		point.Pt(-50, 85, 0),
@@ -199,11 +184,11 @@ func TestOrderCycle(t *testing.T) {
 		dx, dy := to.X-from.X, to.Y-from.Y
 		l := math.Hypot(dx, dy)
 		ux, uy := dx/l, dy/l
-		px, py := -uy*9, ux*9 // half-width 9
-		over := 30.0          // extend past both corners so the overlap area is real
+		px, py := -uy*9, ux*9
+		over := 30.0 // extend past both corners so the overlap area is real
 		sx, sy := from.X-ux*over, from.Y-uy*over
 		ex, eyy := to.X+ux*over, to.Y+uy*over
-		zr := 100 / l // z ramps -50 (tail) .. +50 (head) across the bar
+		zr := 100 / l
 		zs, ze := -50-zr*over, 50+zr*over
 		return rec(id,
 			point.Pt(sx+px, sy+py, zs), point.Pt(ex+px, eyy+py, ze),
@@ -227,8 +212,6 @@ func TestOrderCycle(t *testing.T) {
 	verifyNoViolations(t, order, st)
 }
 
-// TestOrderCoplanar: coplanar overlapping quads are mutually non-occluding —
-// the plane tests must pass them through as a plain sort, not a conflict.
 func TestOrderCoplanar(t *testing.T) {
 	flat := func(_, _ float64) float64 { return 0 }
 	order, st := run(t, []*record{
@@ -240,9 +223,6 @@ func TestOrderCoplanar(t *testing.T) {
 	}
 }
 
-// TestOrderNoSplitForced: the cross again, but both faces are NoSplit (text
-// faces must stay whole). The resolver has to fall back to a forced emit and
-// still terminate with both polygons whole.
 func TestOrderNoSplitForced(t *testing.T) {
 	a := quad(1, -100, -100, 100, 100, func(x, _ float64) float64 { return x })
 	b := quad(2, -100, -100, 100, 100, func(x, _ float64) float64 { return -x })
@@ -260,9 +240,6 @@ func TestOrderNoSplitForced(t *testing.T) {
 	}
 }
 
-// TestOrderFuzzTerminates: dense random interpenetrating triangles. The
-// resolver must terminate inside its caps, keep every face represented, and
-// leave no unexcused occlusion violation in the emitted order.
 func TestOrderFuzzTerminates(t *testing.T) {
 	rnd := rand.New(rand.NewSource(7))
 	var recs []*record
@@ -296,7 +273,6 @@ func TestOrderFuzzTerminates(t *testing.T) {
 	verifyNoViolations(t, order, st)
 }
 
-// TestPolyOverlap pins the precise test's edge cases.
 func TestPolyOverlap(t *testing.T) {
 	sq := func(x0, y0, x1, y1 float64) point.Points {
 		return point.Points{point.Pt(x0, y0, 0), point.Pt(x1, y0, 0), point.Pt(x1, y1, 0), point.Pt(x0, y1, 0)}
@@ -313,7 +289,6 @@ func TestPolyOverlap(t *testing.T) {
 	if polyOverlap(sq(0, 0, 10, 10), sq(11, 0, 21, 10)) {
 		t.Error("separated squares reported overlapping")
 	}
-	// Shared-edge triangles (field neighbours).
 	a := point.Points{point.Pt(0, 0, 0), point.Pt(10, 0, 0), point.Pt(0, 10, 0)}
 	b := point.Points{point.Pt(10, 0, 0), point.Pt(10, 10, 0), point.Pt(0, 10, 0)}
 	if polyOverlap(a, b) {
@@ -321,10 +296,8 @@ func TestPolyOverlap(t *testing.T) {
 	}
 }
 
-// BenchmarkOrderField measures the full ordering pass on workbench-like
-// geometry: a 30×20-cell triangulated field (1200 faces), tilted back, with
-// sine relief standing in for the noise displacement. This is the scene class
-// nsort exists for; it must stay a plain sort — zero swaps, zero splits.
+// A 30x20-cell triangulated field (1200 faces), tilted back, with sine relief
+// for its displacement, must stay a plain sort: zero swaps, zero splits.
 func BenchmarkOrderField(b *testing.B) {
 	build := func() []*record {
 		var recs []*record
@@ -337,7 +310,6 @@ func BenchmarkOrderField(b *testing.B) {
 				}
 				x0, y0 := float64(gx)*cell-1050, float64(gy)*cell-700
 				x1, y1 := x0+cell, y0+cell
-				// Tilt: recede in z as y grows, like the field's RotX.
 				tilt := func(x, y float64) point.Point {
 					return point.Pt(x, y*0.94, z(x, y)+y*0.34-700)
 				}

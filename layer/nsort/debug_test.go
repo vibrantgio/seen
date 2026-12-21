@@ -9,10 +9,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// TestDebugInvariants re-runs the fuzz scene with the loop invariants
-// asserted from outside on every iteration: the suffix beyond the perturbed
-// prefix must be sorted descending by farD, and the emit decision must agree
-// with an unpruned full scan.
 func TestDebugInvariants(t *testing.T) {
 	rnd := rand.New(rand.NewSource(7))
 	var recs []*record
@@ -41,7 +37,6 @@ func TestDebugInvariants(t *testing.T) {
 				return
 			}
 		}
-		// Would the pruned scan and a full scan disagree about a conflict?
 		P := list[i]
 		pruned, full := -1, -1
 		for j := i + 1; j < len(list); j++ {

@@ -6,16 +6,12 @@ import (
 	"github.com/vibrantgio/seen/float"
 )
 
-// Matrix is a 4x4 homogeneous matrix used to transform an object's points
-// from 'Object Space' to 'Parent Space'. When broken into scale, rotation,
-// and translation components, it is best constructed in the order T * R * S,
-// where transformations are applied from right to left. The object is scaled
-// first, then rotated around its origin in 'Object Space', and finally
-// translated in 'Parent Space' to its final position. This sequence is
-// largely a matter of choice, but it is often considered the most intuitive.
+// It transforms an object's points from object space to parent space. T * R * S
+// is the conventional order, largely a matter of choice: transformations apply from right to left, so the
+// object is scaled first, then rotated around its origin in object space, and
+// finally translated in parent space.
 type Matrix [4][4]float64
 
-// Identity is a matrix that does a 1:1 scale, no rotation and no translation.
 var Identity = Matrix{
 	{1, 0, 0, 0},
 	{0, 1, 0, 0},
@@ -32,7 +28,7 @@ func Translate(tx, ty, tz float64) Matrix {
 	}
 }
 
-// RotateX applies a rotation about the X axis. `theta` is measured in Radians.
+// theta is in radians.
 func RotateX(theta float64) Matrix {
 	st, ct := math.Sincos(theta)
 	return Matrix{
@@ -43,7 +39,7 @@ func RotateX(theta float64) Matrix {
 	}
 }
 
-// RotateY applies a rotation about the Y axis. `theta` is measured in Radians.
+// theta is in radians.
 func RotateY(theta float64) Matrix {
 	st, ct := math.Sincos(theta)
 	return Matrix{
@@ -54,7 +50,7 @@ func RotateY(theta float64) Matrix {
 	}
 }
 
-// RotateZ applies a rotation about the Z axis. `theta` is measured in Radians.
+// theta is in radians.
 func RotateZ(theta float64) Matrix {
 	st, ct := math.Sincos(theta)
 	return Matrix{
@@ -83,7 +79,7 @@ func (m Matrix) Translate(tx, ty, tz float64) Matrix {
 	})
 }
 
-// RotateX applies a rotation about the X axis. `theta` is measured in Radians.
+// theta is in radians.
 func (m Matrix) RotateX(theta float64) Matrix {
 	st, ct := math.Sincos(theta)
 	return m.Mul(Matrix{
@@ -94,7 +90,7 @@ func (m Matrix) RotateX(theta float64) Matrix {
 	})
 }
 
-// RotateY applies a rotation about the Y axis. `theta` is measured in Radians.
+// theta is in radians.
 func (m Matrix) RotateY(theta float64) Matrix {
 	st, ct := math.Sincos(theta)
 	return m.Mul(Matrix{
@@ -105,7 +101,7 @@ func (m Matrix) RotateY(theta float64) Matrix {
 	})
 }
 
-// RotateZ applies a rotation about the Z axis. `theta` is measured in Radians.
+// theta is in radians.
 func (m Matrix) RotateZ(theta float64) Matrix {
 	st, ct := math.Sincos(theta)
 	return m.Mul(Matrix{
@@ -125,8 +121,6 @@ func (m Matrix) Scale(sx, sy, sz float64) Matrix {
 	})
 }
 
-// Multiply 4x4 matrices.
-// Uses 64 multiplications and 48 additions.
 func (l Matrix) Mul(r Matrix) Matrix {
 	return Matrix{
 		{l[0][0]*r[0][0] + l[0][1]*r[1][0] + l[0][2]*r[2][0] + l[0][3]*r[3][0], l[0][0]*r[0][1] + l[0][1]*r[1][1] + l[0][2]*r[2][1] + l[0][3]*r[3][1], l[0][0]*r[0][2] + l[0][1]*r[1][2] + l[0][2]*r[2][2] + l[0][3]*r[3][2], l[0][0]*r[0][3] + l[0][1]*r[1][3] + l[0][2]*r[2][3] + l[0][3]*r[3][3]},
@@ -136,8 +130,6 @@ func (l Matrix) Mul(r Matrix) Matrix {
 	}
 }
 
-// Transform a vector.
-// Uses 16 multiplications and 12 additions.
 func (m Matrix) Transform(vx, vy, vz, vw float64) (x, y, z, w float64) {
 	x = m[0][0]*vx + m[0][1]*vy + m[0][2]*vz + m[0][3]*vw
 	y = m[1][0]*vx + m[1][1]*vy + m[1][2]*vz + m[1][3]*vw
@@ -146,8 +138,6 @@ func (m Matrix) Transform(vx, vy, vz, vw float64) (x, y, z, w float64) {
 	return
 }
 
-// Transform a vector.
-// Uses 9 multiplications and 9 additions.
 func (m Matrix) Transform3(vx, vy, vz float64) (x, y, z float64) {
 	x = m[0][0]*vx + m[0][1]*vy + m[0][2]*vz + m[0][3]
 	y = m[1][0]*vx + m[1][1]*vy + m[1][2]*vz + m[1][3]
@@ -202,14 +192,13 @@ func (m Matrix) Invert() (inv Matrix, ok bool) {
 		m[0][2]*minor(1, 2, 3, 0, 1, 3) -
 		m[0][3]*minor(1, 2, 3, 0, 1, 2)
 
-	// Singularity must be judged relative to the matrix's own scale, not by
-	// an absolute epsilon: a uniform scale s contributes s^4 to det, so a
-	// perfectly invertible view matrix with a small prescale (e.g. 1/2200
-	// per axis) has det ~ 1e-11 and a raw float.Equal(det, 0) misreads it
-	// as singular. Hadamard's inequality bounds |det| by the product of the
-	// row norms; a well-conditioned matrix stays within a modest factor of
-	// that bound, while a rank-deficient one collapses to ~machine epsilon
-	// of it. Zero row norms (and NaN/Inf) are singular outright.
+	// Singularity must be judged relative to the matrix's own scale, not by an
+	// absolute epsilon: a raw float.Equal(det, 0) misreads a perfectly invertible
+	// view matrix with a small prescale (1/2200 per axis) as singular. Hadamard's
+	// inequality bounds |det| by the product of the row norms; a well-conditioned
+	// matrix stays within a modest factor of that bound, while a rank-deficient
+	// one collapses to about machine epsilon of it. Zero row norms, NaN and Inf
+	// are singular outright.
 	scale := 1.0
 	for r := range 4 {
 		n := math.Sqrt(m[r][0]*m[r][0] + m[r][1]*m[r][1] + m[r][2]*m[r][2] + m[r][3]*m[r][3])

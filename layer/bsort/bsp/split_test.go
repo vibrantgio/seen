@@ -10,12 +10,10 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// planeWith builds a Plane directly from world-space points.
 func planeWith(id int, pts ...point.Point) bsp.Plane {
 	return bsp.PlaneWith(id, pts, matrix.Identity)
 }
 
-// area returns the area of a planar polygon.
 func area(pts point.Points) float64 {
 	var sum point.Point
 	for i := 1; i < len(pts)-1; i++ {
@@ -24,14 +22,10 @@ func area(pts point.Points) float64 {
 	return sum.Length() / 2
 }
 
-// sideOf returns the signed distance of p to l's plane.
 func sideOf(l bsp.Plane, p point.Point) float64 {
 	return l.Normal.Dot(p) - l.Normal.Dot(l.Barycenter)
 }
 
-// assertPiece checks that every vertex of piece lies on the wanted side of
-// l's plane (or on the plane itself), and that the piece kept the identity
-// and orientation of the polygon it was cut from.
 func assertPiece(t *testing.T, name string, l, target, piece bsp.Plane, want float64) {
 	t.Helper()
 	if piece.Id != target.Id {
@@ -45,22 +39,18 @@ func assertPiece(t *testing.T, name string, l, target, piece bsp.Plane, want flo
 			t.Errorf("%s: point %d (%v) has signed distance %g, want side %g", name, i, p, s, want)
 		}
 	}
-	// The piece lies in the same plane with the same winding: its recomputed
-	// unit normal matches the target's.
 	if n := piece.Points.Normal().Normalize(); n.Minus(target.Normal).Length() > 1e-9 {
 		t.Errorf("%s: normal = %v, want %v", name, n, target.Normal)
 	}
 }
 
 func TestSplitSquare(t *testing.T) {
-	// Splitter: the x=0 plane with normal +x.
 	splitter := planeWith(1,
 		point.Pt(0, 0, 0), point.Pt(0, 1, 0), point.Pt(0, 1, 1), point.Pt(0, 0, 1))
 	if want := point.Pt(1, 0, 0); splitter.Normal.Minus(want).Length() > 1e-12 {
 		t.Fatalf("splitter normal = %v, want %v", splitter.Normal, want)
 	}
 
-	// Target: a 2x2 square in the z=0 plane straddling x=0.
 	target := planeWith(2,
 		point.Pt(-1, -1, 0), point.Pt(1, -1, 0), point.Pt(1, 1, 0), point.Pt(-1, 1, 0))
 
@@ -75,7 +65,6 @@ func TestSplitSquare(t *testing.T) {
 		t.Errorf("areas of pieces sum to %g, want %g", got, want)
 	}
 
-	// The cut edge x=0 runs from (0,-1,0) to (0,1,0) and is shared verbatim.
 	shared := 0
 	for _, p := range front.Points {
 		for _, q := range back.Points {
@@ -90,9 +79,8 @@ func TestSplitSquare(t *testing.T) {
 }
 
 func TestSplitThroughVertices(t *testing.T) {
-	// Splitter: the x=0 plane. Target: a diamond whose top and bottom
-	// vertices lie exactly on the cut, so no intersection points need to be
-	// inserted -- the pieces are triangles sharing those two vertices.
+	// The diamond's top and bottom vertices lie exactly on the cut, so no
+	// intersection points need to be inserted.
 	splitter := planeWith(1,
 		point.Pt(0, 0, 0), point.Pt(0, 1, 0), point.Pt(0, 1, 1), point.Pt(0, 0, 1))
 	target := planeWith(2,
@@ -158,9 +146,8 @@ func TestSplitNonStraddling(t *testing.T) {
 	}
 }
 
-// TestCompareAbsoluteEpsilon pins the classification tolerance to a world
-// distance: a polygon jittering 1e-6 units about a plane 300 units from the
-// origin is coplanar noise, not a straddler.
+// A polygon jittering 1e-6 units about a plane 300 units from the origin is
+// coplanar noise, not a straddler.
 func TestCompareAbsoluteEpsilon(t *testing.T) {
 	const z, jitter = 300, 1e-6
 	l := planeWith(1,
@@ -173,10 +160,6 @@ func TestCompareAbsoluteEpsilon(t *testing.T) {
 	}
 }
 
-// TestProcessInvariant builds trees from interpenetrating geometry and
-// verifies the defining BSP invariant on every node: planes in the Front
-// subtree lie entirely on the partition plane's negative-normal side and
-// planes in the Back subtree entirely on the positive side.
 func TestProcessInvariant(t *testing.T) {
 	quad := func(id int, c point.Point, u, v point.Point) bsp.Plane {
 		return planeWith(id,
@@ -184,14 +167,12 @@ func TestProcessInvariant(t *testing.T) {
 	}
 
 	scenes := map[string][]bsp.Plane{
-		// The artifact-test cross: two quads interpenetrating in an X.
 		"cross": {
 			planeWith(1, point.Pt(-120, -120, -120), point.Pt(120, -120, 120),
 				point.Pt(120, 120, 120), point.Pt(-120, 120, -120)),
 			planeWith(2, point.Pt(-120, -120, 120), point.Pt(120, -120, -120),
 				point.Pt(120, 120, -120), point.Pt(-120, 120, 120)),
 		},
-		// Three mutually intersecting orthogonal squares.
 		"orthogonal": {
 			quad(1, point.Pt(0, 0, 0), point.Pt(100, 0, 0), point.Pt(0, 100, 0)),
 			quad(2, point.Pt(0, 0, 0), point.Pt(0, 100, 0), point.Pt(0, 0, 100)),
@@ -235,11 +216,6 @@ func randomTriangles(n int) []bsp.Plane {
 	return planes
 }
 
-// checkInvariant walks the tree and asserts that every plane in node's Front
-// subtree is on (or within epsilon of) the negative-normal side of node's
-// partition plane, and every plane in the Back subtree on the positive side.
-// ancestors carries the (partition plane, required side) constraints
-// accumulated on the path from the root.
 type constraint struct {
 	plane bsp.Plane
 	want  float64
@@ -267,9 +243,6 @@ func checkInvariant(t *testing.T, tree *bsp.Tree, ancestors []constraint, leaves
 	checkInvariant(t, tree.Back, append(ancestors, constraint{partition, +1}), leaves, ids)
 }
 
-// TestDegenerateFaceNotCoplanar: a collinear face has no plane — its normal
-// is NaN. The side classification must not silently read NaN as "on the
-// plane" and group unrelated faces as coplanar with it.
 func TestDegenerateFaceNotCoplanar(t *testing.T) {
 	partition := planeWith(1, point.Pt(-1, -1, -3), point.Pt(1, -1, -3), point.Pt(0, 1, -3))
 	collinear := planeWith(2, point.Pt(0, 0, 0), point.Pt(1, 0, 0), point.Pt(2, 0, 0))
@@ -281,9 +254,6 @@ func TestDegenerateFaceNotCoplanar(t *testing.T) {
 	}
 }
 
-// TestProcessDegenerateNoCollapse: a degenerate face landing at the pivot
-// index must not become a partition that swallows every other face into one
-// unsorted node.
 func TestProcessDegenerateNoCollapse(t *testing.T) {
 	planes := []bsp.Plane{
 		planeWith(10, point.Pt(-1, -1, -3), point.Pt(1, -1, -3), point.Pt(0, 1, -3)),
@@ -296,9 +266,6 @@ func TestProcessDegenerateNoCollapse(t *testing.T) {
 	}
 }
 
-// TestProcessNoSplit: a NoSplit plane that straddles the partition must stay
-// whole — exactly one node holds it, uncut and unmarked — because pieces of
-// it would each repaint its full content (text faces).
 func TestProcessNoSplit(t *testing.T) {
 	straddler := planeWith(2,
 		point.Pt(-1, -1, 0), point.Pt(1, -1, 0), point.Pt(1, 1, 0), point.Pt(-1, 1, 0))

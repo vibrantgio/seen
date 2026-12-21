@@ -41,20 +41,14 @@ func TestMatrixInvert(t *testing.T) {
 }
 
 func TestMatrixExtractScale(t *testing.T) {
-	// Scale can be extracted from a homogeneous matrix under
-	// the following assumptions:
-	// 1. R has to be orthonormal => Rt * R = R * Rt = I  (Rt is R transposed)
-	// 2. S components have to be >=0
+	// Scale extraction assumes that R is orthonormal (Rt * R = R * Rt = I, Rt is
+	// R transposed) and that the S components are >= 0.
 
-	// Given a full blown homegeneous transformation matrix TRS
-	// Note that TRS => T * RS, we can extract RS by zeroing out
-	// TRS03,TRS13 and TRS23 giving us RS.
+	// TRS = T * RS, so zeroing TRS03, TRS13 and TRS23 gives RS.
 
-	// Now note that (RS)t * RS => St * (Rt * R) * S = St * I * S = St * S
-	// Also note that St == S as the scaling is on the diagonal which
-	// is invariant under transpose. So St * S = SS the values at SS00,
-	// SS11 and SS22 give the squared scale components SX*SX,SY*SY,SZ*SZ.
-	// Use square roots to get the original SX, SY and SZ.
+	// (RS)t * RS = St * (Rt * R) * S = St * S, and St == S because the scale is
+	// on the diagonal. SS00, SS11 and SS22 hold the squared scale components;
+	// their square roots give SX, SY and SZ.
 	MR := matrix.RotateX(0.1 * math.Pi).RotateY(0.1 * math.Pi).RotateZ(0.1 * math.Pi)
 
 	MS := matrix.Scale(2, 3, 4)
@@ -70,10 +64,9 @@ func TestMatrixExtractScale(t *testing.T) {
 	}
 }
 
-// TestMatrixInvertSmallScale: a view matrix with a small uniform scale
-// (1/2200 per axis, as Scene.FitCenter sets Camera.Norm for a fixed reference
-// distance) has det ~ 1e-11 — far below any absolute epsilon, yet perfectly
-// invertible. The singularity test must be relative to the matrix's own scale.
+// Scene.FitCenter sets Camera.Norm to 1/2200 per axis for a fixed reference
+// distance: the determinant is far below any absolute epsilon, yet the matrix
+// is invertible.
 func TestMatrixInvertSmallScale(t *testing.T) {
 	s := 1.0 / 2200.0
 	view := matrix.Scale(s, s, s).Translate(0, 0, -2200)
@@ -91,8 +84,6 @@ func TestMatrixInvertSmallScale(t *testing.T) {
 	}
 }
 
-// TestMatrixInvertSingular: genuinely rank-deficient matrices must still be
-// rejected under the scale-relative test.
 func TestMatrixInvertSingular(t *testing.T) {
 	if _, ok := matrix.Scale(0, 1, 1).Invert(); ok {
 		t.Error("zero-scale matrix reported invertible")

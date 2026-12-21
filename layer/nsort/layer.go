@@ -1,10 +1,3 @@
-// Package nsort renders a scene with a Newell–Newell–Sancha depth sort: a
-// view-DEPENDENT painter's order recomputed per frame for the current eye.
-//
-// It cuts a polygon only when an actual occlusion cycle is on screen, so a
-// scene without interpenetration costs a plain depth sort with zero cuts.
-// That suits per-frame dynamic geometry, where the view-independent
-// splitting BSP of layer/bsort would rebuild — and re-split — every frame.
 package nsort
 
 import (
@@ -16,7 +9,6 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Layer implements the layer.Layer interface.
 type Layer struct {
 	scene *seen.Scene
 	cache bsort.ShaderCache
@@ -26,6 +18,10 @@ type Layer struct {
 
 var _ layer.Layer = (*Layer)(nil)
 
+// It cuts a polygon only when an actual occlusion cycle is on screen, so a
+// scene without interpenetration costs a plain depth sort with zero cuts.
+// That suits per-frame dynamic geometry, where the view-independent splitting
+// BSP of layer/bsort would rebuild and re-split every frame.
 func NewLayerForScene(scene *seen.Scene) layer.Layer {
 	return &Layer{
 		scene: scene,
@@ -33,28 +29,18 @@ func NewLayerForScene(scene *seen.Scene) layer.Layer {
 	}
 }
 
-// RenderOn renders all faces of the scene back to front in an order that is
-// exact for the current eye (see the package comment).
 func (l *Layer) RenderOn(canvas canvas.Canvas) {
-	// projection matrix transforms points from world space through the
-	// camera's view (world transform, eye, normalization) and projection
-	// into normalized screen space; viewport maps that to real screen space.
 	projection := l.scene.Camera.Projection.Mul(l.scene.Camera.View())
 	viewport := l.scene.Viewport.Screen
 
-	// The shared bsort shader caches world/screen coordinates per face and
-	// resolves fill/stroke colors; nsort re-sorts every frame regardless, so
-	// only the cache effect matters here, not the change flags.
+	// nsort re-sorts every frame regardless, so only the cache effect of the
+	// shared bsort shader matters here, not its change flags.
 	shader := bsort.NewShader(l.cache)
 	shader.Shade(l.scene, projection, viewport)
 
-	// The eye in world space: the preimage of the view-space origin under
-	// the camera's view transform (see camera.EyeInWorld for the derivation).
 	eye := l.scene.Camera.EyeInWorld()
 
-	// Collect the renderable records: world plane from the scene walk,
-	// screen projection from the shader cache, culled the same way bsort
-	// culls (frustum + backfaces against the world-space eye).
+	// Culling matches bsort: frustum and backfaces against the world-space eye.
 	var planes bsort.Planes
 	l.scene.Accept(&planes)
 	recs := l.recs[:0]
@@ -82,8 +68,8 @@ func (l *Layer) RenderOn(canvas canvas.Canvas) {
 		recs = append(recs, r)
 	}
 
-	// project maps a piece's world points through the same clip + viewport
-	// path the cached whole-face coordinates went through.
+	// Pieces go through the same clip and viewport path that the cached
+	// whole-face coordinates went through.
 	project := func(pts point.Points) (point.Points, bool) {
 		clipped := make(point.Points, len(pts))
 		if !pts.Clip(projection, -2, clipped) {

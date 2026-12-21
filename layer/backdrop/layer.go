@@ -6,11 +6,10 @@ import (
 	"github.com/vibrantgio/seen/layer"
 )
 
-// Layer implements layer.Layer
 type Layer struct {
-	Width, Height float64 //# 500,500
+	Width, Height float64
 	Rx, Ry        float64
-	Fill          string // fill: #EEE
+	Fill          string
 }
 
 var _ layer.Layer = (*Layer)(nil)

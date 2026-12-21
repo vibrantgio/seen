@@ -38,12 +38,11 @@ func NewShader(cache ShaderCache) *Shader {
 	return &Shader{Cache: cache}
 }
 
-// Shade updates the cache for every face in the scene. updated reports any
-// change at all (including projection/viewport-only changes); world reports
-// changes to world-space geometry — a face new to the cache, marked Dirty,
-// or moved by its model transform. Consumers that derive world-space
-// structures (the bsort BSP tree is built from world-space planes) should
-// rebuild on world only: a camera or viewport change alone moves no plane.
+// updated reports any change, projection and viewport changes included; world
+// reports a change to world-space geometry: a face new to the cache, marked
+// Dirty, or moved by its model transform. A caller that derives world-space
+// structures should rebuild on world only: a camera or viewport change alone
+// moves no plane.
 func (shader *Shader) Shade(scene *seen.Scene, projection, viewport matrix.Matrix) (updated, world bool) {
 	shader.shader = scene.Shader
 	shader.projection = projection
@@ -96,7 +95,6 @@ func (v *Shader) VisitObject(object seen.Object, model matrix.Matrix) {
 		}
 		f.Dirty = false
 
-		// Calculate fill and stroke colors using lights, materials and shaders.
 		if frag.Coordinates.InViewFrustum {
 			barycenter := frag.Coordinates.WorldSpace.Barycenter
 			normal := frag.Coordinates.WorldSpace.Normal

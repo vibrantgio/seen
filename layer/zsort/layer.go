@@ -12,9 +12,6 @@ import (
 	"github.com/vibrantgio/seen/matrix"
 )
 
-// Layer implements the layer.Layer interface.
-// Layer extends seen.Scene with a function to paint the
-// the scene on a Painter.
 type Layer struct {
 	scene      *seen.Scene
 	cache      map[int]face.Coordinates
@@ -36,19 +33,11 @@ func NewLayerForScene(scene *seen.Scene) layer.Layer {
 	}
 }
 
-// RenderOn renders every Face in the scene's groups on the Canvas passed in as an argument.
-// When encountering a TextShape use a TextPainter to render.
-// When encountering any other shape assign a PathPainter to render.
 func (l *Layer) RenderOn(canvas canvas.Canvas) {
-	// projection matrix transforms points from world space through the
-	// camera's view (world transform, eye, normalization) and projection
-	// into normalized screen space.
 	projection := l.scene.Camera.Projection.Mul(l.scene.Camera.View())
 
-	// Last transformation from normalized screen space into real screen space.
 	viewport := l.scene.Viewport.Screen
 
-	// Clear out the fragments, but reuse the already existing array backing the slice
 	l.zfragments = l.zfragments[:0]
 
 	l.scene.Group.EachRenderable(func(object seen.Object, lights []light.ShaderData, model matrix.Matrix) {
@@ -95,9 +84,8 @@ func (l *Layer) RenderOn(canvas canvas.Canvas) {
 				}
 				zfrag.fragment.Options = f.Options
 
-				// Insert fragments by projected z coordinate. This ensures that
-				// the fragments for faces farthest from the eye are painted
-				// first. (Painter's Algorithm)
+				// Painter's algorithm: the fragments for faces farthest from the eye are
+				// painted first.
 				index, _ := slices.BinarySearchFunc(l.zfragments, zfrag, func(e, t zfragment) int {
 					return -cmp.Compare(e.z, t.z)
 				})
@@ -111,16 +99,14 @@ func (l *Layer) RenderOn(canvas canvas.Canvas) {
 	}
 }
 
-// FlushCache removes all elements from the cache. This may be necessary
-// if you add and remove many shapes from the scene's groups since this
-// cache has no eviction policy.
+// The cache has no eviction policy, so a caller that adds and removes many
+// shapes from the scene's groups may need to flush it.
 func (s *Layer) FlushCache() {
 	for k := range s.cache {
 		delete(s.cache, k)
 	}
 }
 
-// ByZ implements sorting by comparing the Z of the Barycenter of the Projected points
 type ByZ []zfragment
 
 func (a ByZ) Len() int {

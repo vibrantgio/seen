@@ -1,9 +1,7 @@
 package light
 
-// DirectionalLight is a light that emits light in parallel lines,
-// not eminating from any single point. For these lights, only the Normal
-// property is used to determine the direction of the light. This may also
-// be transformed.
+// Only the Normal field determines the direction of the light; the light's
+// transformation applies to it too.
 func DirectionalLight() Light {
 	return Of(DirectionalKind)
 }

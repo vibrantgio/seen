@@ -9,26 +9,16 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Polygons are emitted farthest-first; a polygon may be emitted once it
-// provably occludes no other unemitted polygon FROM THE CURRENT EYE. Proofs
-// escalate from cheap to precise per overlapping pair, and only a genuine
-// occlusion cycle — mutual overlap no linear order can satisfy — forces a
-// polygon to be cut.
-
-// SideEpsilon is the world-space on-plane tolerance, shared with the BSP
-// (bsp.SideEpsilon): vertices within it count as lying on the plane, so
+// Vertices within SideEpsilon of a plane count as lying on it, so
 // edge-sharing neighbours pass the plane tests instead of reading as
 // conflicts.
 const SideEpsilon = bsp.SideEpsilon
 
-// overlapSlackPx is the screen-space slack for the precise 2D overlap test:
-// projections that touch by less than this (shared edges, shared vertices)
-// do not count as overlapping area.
+// In screen pixels: projections that touch by less than this (shared edges,
+// shared vertices) do not count as overlapping area.
 const overlapSlackPx = 1e-3
 
-// record is one polygon in the working set: its world-space plane (the bsp
-// type, so bsp.Plane.Split is reusable for cycle cuts), its screen-space
-// projection, and the extents the pruning tests run on.
+// plane is a bsp.Plane so that bsp.Plane.Split is reusable for cycle cuts.
 type record struct {
 	plane  bsp.Plane
 	scr    point.Points
@@ -43,13 +33,12 @@ type record struct {
 	unverified bool // emitted without an occlusion proof (forced or capped)
 }
 
-// debugValidate, when set (tests only), is called at the top of every
-// resolver iteration with the working list, the candidate index and the
-// perturbed-prefix size, to assert the loop invariants from outside.
+// Tests only: when set, it runs at the top of every resolver iteration to
+// assert the loop invariants from outside.
 var debugValidate func(list []*record, i, pert int)
 
-// stats counts what the resolver had to do for one ordering pass. Tests pin
-// these; scenes without interpenetration must keep swaps == splits == 0.
+// Tests pin these; scenes without interpenetration must keep swaps == splits
+// == 0.
 type stats struct {
 	swaps  int // conflicts resolved by reordering alone
 	splits int // polygons cut because a cycle was detected
@@ -57,9 +46,8 @@ type stats struct {
 	capped bool
 }
 
-// computeExtents fills the screen AABB and the squared eye-distance range.
-// Eye distance is measured in world space: along any single eye ray it
-// agrees with depth, which is all the extent prune relies on.
+// Eye distance is measured in world space: along any single eye ray it agrees
+// with depth, which is all the extent prune relies on.
 func (r *record) computeExtents(eye point.Point) {
 	r.minX, r.minY = math.Inf(1), math.Inf(1)
 	r.maxX, r.maxY = math.Inf(-1), math.Inf(-1)
@@ -75,32 +63,31 @@ func (r *record) computeExtents(eye point.Point) {
 	}
 }
 
-// orderRecords emits every record (and any pieces cut from them) in painter's
-// order for the given eye. project maps world points to screen points and
-// reports false when the polygon leaves the view frustum (such pieces are
-// dropped, matching how whole faces are culled). The recs slice is reordered
-// and grown in place.
+// Polygons are emitted farthest-first (Newell-Newell-Sancha); a polygon may be
+// emitted once it provably occludes no other unemitted polygon from the
+// current eye. Only a genuine occlusion cycle forces a polygon to be cut.
+// project reports false when a polygon leaves the view frustum: such pieces
+// are dropped, matching how whole faces are culled. The recs slice is
+// reordered and grown in place.
 //
 // Invariants of the working list list[i:]:
 //   - the first pert entries ([i, i+pert)) are the "perturbed prefix":
 //     records moved to the front by conflict resolution, in no particular
-//     depth order — the scan always tests all of them;
-//   - the rest ([i+pert, len)) is the sorted suffix, descending by farD —
-//     the scan may stop at the first suffix entry wholly nearer than the
+//     depth order; the scan always tests all of them;
+//   - the rest ([i+pert, len)) is the sorted suffix, descending by farD: the
+//     scan may stop at the first suffix entry wholly nearer than the
 //     candidate, because everything after it is nearer still.
 //
 // Split pieces are inserted into the sorted suffix at their depth position,
 // so the suffix invariant survives cuts. Emitting advances i past a prefix
-// entry first whenever pert > 0 (moved records sit at the front by
-// construction).
+// entry first whenever pert > 0, because moved records sit at the front.
 //
 // Termination: between two emits, every move marks a record that was not yet
 // marked in the current standoff epoch (marked conflicts split instead of
 // moving), so moves per standoff are bounded by the list length; splits are
 // bounded by maxSplits; emits strictly shrink the working set. The ops guard
-// is a belt-and-suspenders backstop — if it ever fires, the remaining
-// records are emitted in their current (approximate) order rather than
-// looping.
+// is a backstop: if it ever fires, the remaining records are emitted in
+// their current, approximate order rather than looping.
 func orderRecords(recs []*record, eye point.Point, project func(point.Points) (point.Points, bool), emit func(*record), st *stats) {
 	sort.Slice(recs, func(i, j int) bool { return recs[i].farD > recs[j].farD })
 
@@ -149,8 +136,6 @@ func orderRecords(recs []*record, eye point.Point, project func(point.Points) (p
 
 		Q := list[conflictAt]
 		if Q.movedEpoch != epoch {
-			// First conflict with Q this standoff: paint Q before P. Move it
-			// to the front of the working list and reconsider it there.
 			Q.movedEpoch = epoch
 			copy(list[i+1:conflictAt+1], list[i:conflictAt])
 			list[i] = Q
@@ -161,10 +146,9 @@ func orderRecords(recs []*record, eye point.Point, project func(point.Points) (p
 			continue
 		}
 
-		// Q was already moved in this standoff: P and Q occlude each other
-		// in turn — a cycle no linear order satisfies. Cut one of them by
-		// the other's plane; each piece then lies wholly on one side and
-		// orders cleanly. Prefer cutting the candidate.
+		// Q was already moved in this standoff: P and Q occlude each other in turn,
+		// a cycle that no linear order satisfies. After a cut by the other's plane,
+		// each piece lies wholly on one side and orders cleanly.
 		if st.splits < maxSplits {
 			if !P.plane.NoSplit {
 				if front, back, ok := Q.plane.Split(P.plane); ok {
@@ -182,10 +166,9 @@ func orderRecords(recs []*record, eye point.Point, project func(point.Points) (p
 			}
 		}
 
-		// No cut possible (coplanar within epsilon, NoSplit text faces, or
-		// the split cap): break the tie by emitting the candidate. The scan
-		// stopped at its first conflict, so the candidate may occlude more
-		// than one later polygon — it is emitted without any proof at all.
+		// No cut is possible (coplanar within epsilon, NoSplit text faces, or the
+		// split cap). The scan stopped at its first conflict, so the candidate may
+		// occlude more than one later polygon: it is emitted without any proof.
 		st.forced++
 		P.unverified = true
 		emit(P)
@@ -196,21 +179,19 @@ func orderRecords(recs []*record, eye point.Point, project func(point.Points) (p
 		epoch++
 	}
 
-	// Ops-guard fallback: paint what is left in its current order.
 	for ; i < len(list); i++ {
 		list[i].unverified = true
 		emit(list[i])
 	}
 }
 
-// occludes reports whether P may occlude Q from the eye — i.e. whether
-// painting P before Q could be wrong. It applies the Newell tests cheapest
-// first; any passing test PROVES P occludes no part of Q.
+// True means that painting P before Q could be wrong. Any passing Newell test
+// proves that P occludes no part of Q; the tests run cheapest first.
 func occludes(P, Q *record, eye point.Point) bool {
 	// Q wholly nearer than P: along any shared eye ray P's hit is at least
-	// P.nearD out and Q's at most Q.farD, so P is never strictly in front.
-	// (The scan's sorted-suffix cutoff is this same proof; stating it here
-	// keeps the test complete for perturbed-prefix pairs too.)
+	// P.nearD out and Q's at most Q.farD, so P is never strictly in front. The
+	// scan's sorted-suffix cutoff is this same proof; the test here keeps the
+	// check complete for perturbed-prefix pairs too.
 	if Q.farD <= P.nearD {
 		return false
 	}
@@ -231,9 +212,8 @@ func occludes(P, Q *record, eye point.Point) bool {
 	return polyOverlap(P.scr, Q.scr)
 }
 
-// wholeSideOpposite reports whether every point lies on the opposite side of
-// the plane from the eye (on-plane within SideEpsilon counts as compatible).
-// False when the eye is on the plane — the test is then inconclusive.
+// On-plane within SideEpsilon counts as compatible. It is false when the eye
+// is on the plane: the test is then inconclusive.
 func wholeSideOpposite(pts point.Points, plane bsp.Plane, eye point.Point) bool {
 	d := plane.Normal.Dot(plane.Barycenter)
 	eyeDist := plane.Normal.Dot(eye) - d
@@ -252,8 +232,7 @@ func wholeSideOpposite(pts point.Points, plane bsp.Plane, eye point.Point) bool 
 	return true
 }
 
-// wholeSideSame reports whether every point lies on the same side of the
-// plane as the eye (on-plane within SideEpsilon counts as compatible).
+// On-plane within SideEpsilon counts as compatible.
 func wholeSideSame(pts point.Points, plane bsp.Plane, eye point.Point) bool {
 	d := plane.Normal.Dot(plane.Barycenter)
 	eyeDist := plane.Normal.Dot(eye) - d
@@ -272,11 +251,11 @@ func wholeSideSame(pts point.Points, plane bsp.Plane, eye point.Point) bool {
 	return true
 }
 
-// polyOverlap is a separating-axis test on the screen-space x/y projections.
-// A separating axis among the edge normals PROVES the polygons are disjoint
-// (valid for any point sets); absence of one reports overlap, which is exact
-// for convex polygons and errs conservative for concave ones. Touching by no
-// more than overlapSlackPx (shared edges and vertices) counts as disjoint.
+// A separating axis among the edge normals proves that the polygons are
+// disjoint (valid for any point sets); absence of one reports overlap, which
+// is exact for convex polygons and errs conservative for concave ones.
+// Touching by no more than overlapSlackPx (shared edges and vertices) counts
+// as disjoint.
 func polyOverlap(a, b point.Points) bool {
 	if len(a) < 3 || len(b) < 3 {
 		return false
@@ -312,16 +291,13 @@ func polyOverlap(a, b point.Points) bool {
 	return !axesOf(a) && !axesOf(b)
 }
 
-// replaceWithPieces swaps list[at] for the two pieces cut from it. Pieces
-// inherit the parent's fill/stroke/options (they shade from the same face),
-// are projected through the caller's pipeline, and are inserted into the
-// sorted suffix at their depth position so the suffix invariant survives. A
-// piece that leaves the frustum is dropped. Returns the updated list and
-// prefix size.
+// Pieces inherit the parent's fill, stroke and options because they shade
+// from the same face. They go into the sorted suffix at their depth position
+// so that the suffix invariant survives, and a piece that leaves the frustum
+// is dropped. It returns the updated list and prefix size.
 func replaceWithPieces(list []*record, at, i, pert int, parent *record, front, back bsp.Plane, eye point.Point, project func(point.Points) (point.Points, bool)) ([]*record, int) {
-	// Remove the parent. It sits in the perturbed prefix whenever it is
-	// marked or is the candidate during a standoff; positionally that is
-	// exactly at < i+pert.
+	// The parent sits in the perturbed prefix whenever it is marked or is the
+	// candidate during a standoff; positionally that is exactly at < i+pert.
 	if at < i+pert {
 		pert--
 	}
@@ -340,7 +316,6 @@ func replaceWithPieces(list []*record, at, i, pert int, parent *record, front, b
 			opts:   parent.opts,
 		}
 		r.computeExtents(eye)
-		// Insert into the sorted suffix [i+pert, len) by descending farD.
 		lo := i + pert
 		pos := lo + sort.Search(len(list)-lo, func(k int) bool { return list[lo+k].farD <= r.farD })
 		list = append(list, nil)

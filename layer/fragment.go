@@ -5,16 +5,11 @@ import (
 	"github.com/vibrantgio/seen/point"
 )
 
-// Fragment contains only the information needed to render the face on a canvas.
 type Fragment struct {
-	// Points of the fragment in screen coordinates
+	// In screen coordinates.
 	Points point.Points
-	// Fill color if assigned is result of shading by taking into account
-	// material, lights and shading algorithm.
-	Fill *color.Color
-	// Stroke color if assigned is result of shading by taking into account
-	// material, lights and shading algorithm.
-	Stroke *color.Color
-	// Options contains all the style options passed in on  the face.
+	// Fill and Stroke are nil when the fragment is not filled or stroked.
+	Fill    *color.Color
+	Stroke  *color.Color
 	Options map[string]string
 }
