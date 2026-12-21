@@ -64,8 +64,9 @@ func (dq Dual) Normalize() Dual {
 }
 
 // The vector goes from the space described by the dual quaternion into the
-// parent space. A homogeneous matrix transform takes 9 muls and 9 adds, but
-// needs to have the Matrix extracted first.
+// parent space. This takes 38 muls and 27 adds. A homogeneous matrix
+// transform takes 9 muls and 9 adds, but needs to have the Matrix extracted
+// first.
 func (dq Dual) Transform(x, y, z float64) (float64, float64, float64) {
 	vx, vy, vz := dq.Real.Transform(x, y, z)
 	dx, dy, dz := dq.Translation()

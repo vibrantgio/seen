@@ -6,7 +6,8 @@ import (
 	"github.com/vibrantgio/seen/matrix"
 )
 
-// The cube is l,r,b,t,n,f = -r,r,-t,t,-n,-f. A clip coordinate that is not
+// The cube of the points that the matrix projects to clip coordinates is
+// l,r,b,t,n,f = -r,r,-t,t,-n,-f. A clip coordinate that is not
 // clipped holds -wc < xc,yc,zc < wc. Dividing xc,yc,zc by wc gives coordinates
 // in the range [-1,1], which a viewport maps to screen coordinates.
 func Frustum(r, t, n, f float64) matrix.Matrix {
